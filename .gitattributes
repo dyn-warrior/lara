@@ -1,0 +1,12 @@
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.gif binary
+*.webp binary
+*.mp4 binary
+*.ico binary
+*.icns binary
+*.ttf binary
+bundle-extra/licenses/** linguist-vendored
+Cargo.lock linguist-generated
+package-lock.json linguist-generated

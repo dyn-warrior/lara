@@ -1,0 +1,19 @@
+Programs installed with Lara (by VDiT Labs) that are not Lara's own
+==================================================================
+
+Lara runs each of these as a separate program. They keep their own licences.
+Lara's 3D engine (the 3D Studio) is VDiT Labs' own code, part of Lara.
+
+1. FFmpeg
+   Not in the installer. Lara runs the copy on this computer, or the one added from Lara's add-ons.
+   Licence: GNU LGPL or GPL, depending on the build; it comes with the copy. Source code: https://ffmpeg.org/download.html
+
+2. Node.js v22.19.0
+   Folder: node\  Licence: MIT and the licences of its bundled parts: https://github.com/nodejs/node/blob/v22.19.0/LICENSE
+
+3. Anthropic Claude Agent SDK (@anthropic-ai/claude-agent-sdk) and its agent runtime, which Lara AI runs on
+   Folder: agent\node_modules\  (c) Anthropic PBC. Shipped unmodified. Use is governed by Anthropic's Commercial Terms of
+   Service (https://www.anthropic.com/legal/commercial-terms). Lara AI uses each customer's own API key.
+   Its other packages (zod, ajv, hono, @modelcontextprotocol/sdk and others) keep the licences in their folders.
+
+Open-source components inside Lara's own programs: see OPEN-SOURCE.txt.

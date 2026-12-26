@@ -1,0 +1,16 @@
+{
+  "name": "lara-agent",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "The chat service of Lara.",
+  "main": "lara-agent.mjs",
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "0.3.337",
+    "@google/adk": "2.7.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@openai/agents": "0.24.0",
+    "openai": "7.80.0",
+    "zod": "4.6.7"
+  }
+}

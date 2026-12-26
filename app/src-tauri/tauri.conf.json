@@ -1,0 +1,70 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Lara",
+  "version": "0.1.0",
+  "identifier": "app.lara.editor",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build && node ../tools/stage-agent.mjs",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Lara",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 1100,
+        "minHeight": 680,
+        "dragDropEnabled": true,
+        "maximized": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "publisher": "VDiT Labs",
+    "copyright": "Copyright 2026 VDiT Labs. Apache License 2.0.",
+    "category": "Video",
+    "shortDescription": "Lara, the AI video editor",
+    "longDescription": "Lara is a professional video editor with an AI editor built in, a 3D Studio, colour grading, audio mixing and export to other editors.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "resources": {
+      "../../agent/lara-agent.mjs": "agent/lara-agent.mjs",
+      "../../agent/lara-agent-openai.mjs": "agent/lara-agent-openai.mjs",
+      "../../agent/lara-agent-gemini.mjs": "agent/lara-agent-gemini.mjs",
+      "../../agent/lara-agent-acp.mjs": "agent/lara-agent-acp.mjs",
+      "../../agent/lara-common.mjs": "agent/lara-common.mjs",
+      "../../agent/package.json": "agent/package.json",
+      "../../bundle-extra/agent-modules/": "agent/node_modules/",
+      "../../bundle-extra/node/": "node/",
+      "../../bundle-extra/licenses/": "licenses/",
+      "../../bundle-extra/lara-cli.exe": "lara-cli.exe",
+      "../../bundle-extra/lara-service.json": "lara-service.json",
+      "../../workflows/": "workflows/"
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "displayLanguageSelector": false,
+        "compression": "lzma"
+      },
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      }
+    }
+  }
+}

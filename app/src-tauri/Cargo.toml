@@ -1,0 +1,24 @@
+[package]
+name = "lara"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+lara-core = { path = "../../crates/core" }
+lara-media = { path = "../../crates/media" }
+lara-scene3d = { path = "../../crates/scene3d" }
+serde.workspace = true
+serde_json.workspace = true
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+cpal = "0.16"
+jpeg-encoder = "0.6"
+
+[features]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]

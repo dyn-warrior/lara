@@ -1,0 +1,24 @@
+# Builds
+/target/
+/target-ui/
+node_modules/
+dist/
+/app/src-tauri/gen/
+
+# Written by `npm run setup`
+/.cargo/
+/bundle-extra/*
+!/bundle-extra/licenses/
+
+# Python
+__pycache__/
+*.pyc
+
+# Private to one computer
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

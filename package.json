@@ -1,0 +1,16 @@
+{
+  "name": "lara-workspace",
+  "private": true,
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "setup": "node tools/setup.mjs",
+    "dev": "npm --prefix app run tauri -- dev",
+    "build": "npm --prefix app run tauri -- build --no-bundle",
+    "installer": "node tools/setup.mjs && npm --prefix app run tauri -- build --bundles nsis",
+    "test": "cargo test --workspace --exclude lara",
+    "check": "npm --prefix app run build"
+  }
+}

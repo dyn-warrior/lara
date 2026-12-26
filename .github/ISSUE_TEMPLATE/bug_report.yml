@@ -1,0 +1,32 @@
+name: Bug report
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: Include what you expected. Remove API keys and private file names.
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to see it
+      placeholder: |
+        1. Open ...
+        2. Click ...
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Lara version
+      description: Menu > About Lara
+    validations: { required: true }
+  - type: input
+    id: system
+    attributes:
+      label: Windows version and graphics card
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or a small project file

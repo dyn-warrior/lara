@@ -1,0 +1,15 @@
+[package]
+name = "lara-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "lara-cli"
+path = "src/main.rs"
+
+[dependencies]
+lara-core = { path = "../core" }
+lara-media = { path = "../media" }
+lara-scene3d = { path = "../scene3d" }
+serde_json.workspace = true

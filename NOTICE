@@ -1,0 +1,13 @@
+Lara
+Copyright 2026 VDiT Labs
+
+This product includes software developed by VDiT Labs (https://laravdit.xyz).
+
+Lara is built with open-source components that keep their own licences. Their copyright notices and licence texts are
+in bundle-extra/licenses/, and in the licenses folder and the About window of an installed copy.
+
+The chat with Claude uses the Anthropic Claude Agent SDK, which is installed from npm. It is not covered by the Apache
+License 2.0. Its use is governed by Anthropic's Commercial Terms of Service.
+
+The Apache License does not grant permission to use the Lara name, logo or icon, except to describe the origin of this
+software.
