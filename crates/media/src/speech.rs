@@ -63,17 +63,20 @@ pub struct Heard {
 /// Punctuation joins the word before it, and a word repeated at the same moment is kept once.
 pub fn parse_words(text: &str) -> Vec<Heard> {
     let mut out: Vec<Heard> = vec![];
-    for line in text.lines() {
-        let Ok(v) = serde_json::from_str::<Value>(line.trim()) else { continue };
-        let (Some(t), Some(a), Some(b)) = (v["text"].as_str(), v["start"].as_f64(), v["end"].as_f64()) else { continue };
-        let t = t.trim();
+    let lines: Vec<Value> = text.lines().filter_map(|l| serde_json::from_str(l.trim()).ok()).collect();
+    // Where words are marked by the space before them, a piece without one belongs to the word before it.
+    let spaced = lines.iter().any(|v| v["text"].as_str().is_some_and(|t| t.starts_with(' ')));
+    let joins = |c: Option<char>| c.is_some_and(|c| c.is_alphabetic() && c < '\u{2E80}');
+    for v in &lines {
+        let (Some(raw), Some(a), Some(b)) = (v["text"].as_str(), v["start"].as_f64(), v["end"].as_f64()) else { continue };
+        let t = raw.trim();
         if t.is_empty() || (t.starts_with('[') && t.ends_with(']')) || (t.starts_with('(') && t.ends_with(')')) {
             continue; // sound descriptions such as [MUSIC]
         }
         let (a, b) = (a / 1000.0, b / 1000.0);
         let punctuation = t.chars().all(|c| !c.is_alphanumeric());
         match out.last_mut() {
-            Some(last) if punctuation => {
+            Some(last) if punctuation || (spaced && !raw.starts_with(' ') && joins(last.text.chars().last()) && joins(t.chars().next())) => {
                 last.text.push_str(t);
                 last.end = last.end.max(b);
             }
@@ -357,7 +360,9 @@ fn mac_voices() -> Vec<Value> {
         let (name, lang) = l.split('#').next()?.trim().rsplit_once(char::is_whitespace)?;
         Some(json!({ "name": name.trim(), "culture": lang.replace('_', "-"), "gender": "", "quality": "system" }))
     }).collect();
-    list.sort_by_key(|v| !v["culture"].as_str().unwrap_or("").starts_with("en"));
+    // English first, and the voices made for fun or for old Macs last.
+    const NOVELTY: &[&str] = &["Albert", "Bad News", "Bahh", "Bells", "Boing", "Bubbles", "Cellos", "Fred", "Good News", "Jester", "Junior", "Kathy", "Organ", "Ralph", "Superstar", "Trinoids", "Whisper", "Wobble", "Zarvox"];
+    list.sort_by_key(|v| (NOVELTY.contains(&v["name"].as_str().unwrap_or("")), !v["culture"].as_str().unwrap_or("").starts_with("en")));
     list
 }
 
@@ -566,6 +571,11 @@ mod tests {
         let words = parse_words(&mend(&token_lines(&all)));
         assert_eq!(words.iter().map(|w| w.text.as_str()).collect::<Vec<_>>(), ["Hello,", "\u{645}"]);
         assert_eq!((words[1].start, words[1].end), (0.4, 0.6));
+        // A rare word comes in pieces; the space before a piece says where the next word starts.
+        let all = [token(0, 100, b" from"), token(100, 200, b" L"), token(200, 300, b"ira"), token(300, 350, b","), token(350, 400, b" the")].concat();
+        let words = parse_words(&mend(&token_lines(&all)));
+        assert_eq!(words.iter().map(|w| w.text.as_str()).collect::<Vec<_>>(), ["from", "Lira,", "the"]);
+        assert_eq!((words[1].start, words[1].end), (0.1, 0.35));
     }
 
     /// Speak a sentence with the computer's voice, then let Whisper write it down, as the chat's microphone does.

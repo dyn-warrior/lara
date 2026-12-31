@@ -82,7 +82,8 @@ in **AI settings → Other apps** with one click, and edit the open project from
 There is a command line too:
 
 ```
-lara-cli film.lara add clip1.mp4 clip2.mp4 music.mp3
+lara-cli film.lara add clip.mp4
+lara-cli film.lara do clip.add '{"media": 5}'
 lara-cli film.lara export out.mp4 youtube
 ```
 

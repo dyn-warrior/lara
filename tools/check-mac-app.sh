@@ -40,10 +40,12 @@ echo "== Edit, speak, listen, export"
 cli="$res/lara-cli" film="$work/film.lara"
 "${LARA_FFMPEG_DIR:?}/ffmpeg" -v error -y -f lavfi -i testsrc2=s=1280x720:r=30:d=4 -f lavfi -i sine=440:d=4 -c:v libx264 -pix_fmt yuv420p -c:a aac "$work/clip.mp4"
 "$cli" "$film" add "$work/clip.mp4"
+"$cli" "$film" do clip.add '{"media":5,"at":0}'
 "$cli" "$film" do text.add '{"text":"Made on a Mac","at":0.5,"duration":3}'
 "$cli" "$film" frame 1.5 "$out/frame.png"
 "$cli" "$film" export "$work/out.mp4" youtube
-"$LARA_FFMPEG_DIR/ffprobe" -v error -show_entries stream=codec_name,width,height,duration -of csv=p=0 "$work/out.mp4"
+"$LARA_FFMPEG_DIR/ffprobe" -v error -show_entries stream=codec_name,width,height,duration -of csv=p=0 "$work/out.mp4" | tee "$work/streams.txt"
+grep -q 'h264,1920,1080,4\.' "$work/streams.txt" || fail "the exported film does not hold the whole clip"
 "$cli" "$film" do voice.list '{}' | head -c 400; echo
 "$cli" "$work/voice.lara" do voice.create '{"text":"Hello from Lara. The quick brown fox jumps over the lazy dog."}'
 "$cli" "$work/voice.lara" do transcript.download-model '{"model":"tiny.en"}'
