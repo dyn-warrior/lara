@@ -17,5 +17,11 @@ The main libraries in Lara. The full list with every licence text is
 
 Lara runs FFmpeg and ffprobe as separate programs (it does not link them) to read and write video. They are not in
 Lara's installer: at first start Lara offers them as an essential add-on, downloaded by the person from the FFmpeg
-builds' own release page into `%APPDATA%\Lara\addons\`. Lara also finds them in `LARA_FFMPEG_DIR`, in `ffmpeg/` beside
+builds' own release page into `%APPDATA%\Lara\addons\` (on a Mac, `~/Library/Application Support/Lara/addons/`). Lara also finds them in `LARA_FFMPEG_DIR`, in `ffmpeg/` beside
 the program, or on the PATH.
+
+## whisper.cpp
+
+The Mac version includes `whisper-cli` from [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (MIT), a separate
+program that turns speech into captions. On Windows, FFmpeg does this itself. The speech models are not included; Lara
+downloads the one the person picks.

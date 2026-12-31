@@ -108,7 +108,7 @@ npm run dev
 ## Contribute
 
 Bug reports, effects, skills, workflows and fixes are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
-Mac and Linux support are open for anyone who wants to help.
+Linux support is open for anyone who wants to help.
 
 If Lara is useful to you, a star helps other people find it.
 

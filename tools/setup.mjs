@@ -60,7 +60,7 @@ run("node tools/stage-agent.mjs");
 const whisper = join(stage, "whisper", "whisper-cli");
 if (mac && !existsSync(whisper)) {
   step("Building the speech recogniser");
-  const tag = "v1.9.6", commit = "00c1630c14fc8fc187aa4c5ae3975d81ac2e6517";
+  const tag = "v1.9.6", commit = "96ec4d9823e9d0211944172da35f9f29134af990";
   const src = join(root, "target", "whisper.cpp");
   rmSync(src, { recursive: true, force: true });
   run(`git clone --quiet --depth 1 --branch ${tag} https://github.com/ggml-org/whisper.cpp "${src}"`);
