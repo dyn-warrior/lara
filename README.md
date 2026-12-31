@@ -10,7 +10,7 @@
 A free, open-source video editor with an AI that edits on your timeline.<br>
 Tell it what you want, watch it work, then change anything by hand.
 
-[![Download for Windows](https://img.shields.io/badge/Download_for_Windows-111111?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZiI+PHBhdGggZD0iTTExIDNoMnY5bDMuNS0zLjUgMS40IDEuNEwxMiAxNS44IDYuMSA5LjlsMS40LTEuNEwxMSAxMnpNNCAxOWgxNnYySDR6Ii8+PC9zdmc+)](https://laravdit.xyz/download)
+[![Download for Windows and Mac](https://img.shields.io/badge/Download_for_Windows_and_Mac-111111?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZiI+PHBhdGggZD0iTTExIDNoMnY5bDMuNS0zLjUgMS40IDEuNEwxMiAxNS44IDYuMSA5LjlsMS40LTEuNEwxMSAxMnpNNCAxOWgxNnYySDR6Ii8+PC9zdmc+)](https://laravdit.xyz/download)
 
 [![CI](https://github.com/dyn-warrior/lara/actions/workflows/ci.yml/badge.svg)](https://github.com/dyn-warrior/lara/actions/workflows/ci.yml)
 [![Licence](https://img.shields.io/badge/licence-Apache_2.0-3b9bff)](LICENSE)
@@ -38,15 +38,26 @@ captions and colour on a real timeline. Every step the AI takes can be undone, m
 
 ## Install
 
-1. Download **Lara-Setup-x64.exe** from [laravdit.xyz](https://laravdit.xyz/download).
-2. Run it. It installs for your user only and needs no admin rights.
-3. On first start, accept FFmpeg, which Lara uses to read and write video.
+Download Lara from [laravdit.xyz](https://laravdit.xyz/download). On first start, accept FFmpeg, which Lara uses to read
+and write video.
 
-Windows 10 or 11, 64-bit. 8 GB of memory, 16 GB for 4K.
+**Windows** (10 or 11, 64-bit): run **Lara-Setup-x64.exe**. It installs for your user only and needs no admin rights.
 
-> **"Windows protected your PC"** appears because the installer is not code-signed yet. Choose **More info**, then **Run
-> anyway**. To check the file first, run `Get-FileHash Lara-Setup-x64.exe` in PowerShell. For 0.1.0 the
-> result is `cfad226216d9ecb6b921d91c98a023935f05237903663758edf12d19423a9524`.
+**Mac** (macOS 13.5 or newer): open **Lara-Mac-Apple-Silicon.dmg** (M1 or later) or **Lara-Mac-Intel.dmg**, and drag Lara
+to Applications.
+
+8 GB of memory, 16 GB for 4K.
+
+> **The first start shows a warning** because Lara is not code-signed yet. On Windows, choose **More info**, then **Run
+> anyway**. On a Mac, close the warning, open **System Settings → Privacy & Security** and choose **Open Anyway**.
+>
+> To check a file first, run `Get-FileHash <file>` in PowerShell or `shasum -a 256 <file>` on a Mac. For 0.1.0:
+>
+> | File | SHA-256 |
+> |---|---|
+> | Lara-Setup-x64.exe | `cfad226216d9ecb6b921d91c98a023935f05237903663758edf12d19423a9524` |
+> | Lara-Mac-Apple-Silicon.dmg | `f9b094c2dc76312c03174fc7e09923e22a886054311758b233684e3e902fb284` |
+> | Lara-Mac-Intel.dmg | `38304fe3565d3dcfee30bb4cdbc2f770d55e8753c4e58878b53e4ed5e134bf58` |
 
 ## What you can do
 
