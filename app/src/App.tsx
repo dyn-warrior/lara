@@ -24,7 +24,7 @@ import { MaskOverlay } from "./Graphics";
 import { CameraGrid, MulticamMaker, currentMulticam } from "./Multicam";
 import { SendModal } from "./Interchange";
 import Ask from "./Ask";
-import { bindingsFor, fromEvent, keyText } from "./keys";
+import { bindingsFor, fromEvent, isMac, keyText } from "./keys";
 import { JobsChip, LinkDialog, PrefsDialog, ProjectDialog, ShortcutsDialog } from "./Library";
 import Assets from "./Assets";
 import Home, { Start } from "./Home";
@@ -409,7 +409,7 @@ export default function App() {
       }
       const ctrl = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
       if (ctrl && k === "k") { e.preventDefault(); setPalette((p) => (p ? null : {})); return; }
-      if (palette || exporting || home) return;
+      if (palette || exporting || home || document.querySelector(".modal, .modal-veil, .ai-modal")) return;
       if (annot && k === "escape") { setAnnot(false); setEditingMark(null); return; }
       if (picking && k === "escape") { setPicking(false); return; }
       if (/^[1-9]$/.test(e.key) && !e.altKey && !e.shiftKey) {
@@ -518,7 +518,7 @@ export default function App() {
         </div>
         <div className="spacer" />
         <ThemeButton />
-        <button className="search-btn" onClick={() => setPalette({})} title="Find any tool or command"><Icon name="search" size={14} /> Search tools <kbd>Ctrl K</kbd></button>
+        <button className="search-btn" onClick={() => setPalette({})} title="Find any tool or command"><Icon name="search" size={14} /> Search tools <kbd>{isMac ? "⌘K" : "Ctrl K"}</kbd></button>
         <JobsChip exec={exec} />
         <button className={"tbtn ask" + (chatOpen ? " on" : "")} onClick={() => setChatOpen(!chatOpen)} title={chatOpen ? "Hide Ask Lara" : "Show Ask Lara, the AI editor"}><Icon name="ai" size={16} /> Ask Lara</button>
         <button className="btn accent" onClick={() => setExporting(true)}><Icon name="export" size={15} /> Export</button>

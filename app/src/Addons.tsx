@@ -1,5 +1,6 @@
 // Add-ons: other people's skills and tools, suggested on Lara's website and installed with one click.
 // Lara ships none of them; this window only shows the website's list and downloads what the person picks.
+import { useEscape } from "./keys";
 import React, { useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -84,6 +85,8 @@ export function AddonsWindow({ first, essential, onClose }: { first: boolean; es
     try { await call("remove", { id: a.id }); setList((l) => l?.map((x) => (x.id === a.id ? { ...x, installed: false } : x)) ?? l); toast(`Removed ${a.name}.`); }
     catch (e) { toast(String(e), true); }
   };
+
+  useEscape(() => { if (!busy) onClose(); });
 
   // Pages open in Lara's own browser window.
   const open = (url: string) => url && invoke("open_web", { url }).catch((e) => toast(String(e), true));

@@ -71,7 +71,8 @@ all=$(clips)
 key 'keystroke "a" using command down'; key 'key code 51'; key 'keystroke "s" using command down' 3
 [ "$(clips)" = "$all" ] || fail "keys reached the film behind the welcome screen"
 press 124; shot 2-connect
-press 100; shot 3-editor
+press 100; sleep 5; shot 3-setup
+key 'key code 53'; shot 3-editor
 key 'keystroke "a" using command down'; key 'key code 51'; shot 4-deleted; key 'keystroke "s" using command down' 3
 [ "$(clips)" = 0 ] || fail "Command-A, Delete and Command-S did not empty the film"
 key 'keystroke "z" using command down'; key 'keystroke "s" using command down' 3
