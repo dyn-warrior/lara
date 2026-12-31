@@ -536,7 +536,8 @@ mod tests {
         assert!(e.contains("scene.py line 3"), "{e}");
         let sneaky = Scene::new("import os\ndef draw(c, t): pass\n", 64, 36, 30.0, Some(1.0), None);
         assert!(frames(&sneaky, &[0.0], &[], &no).unwrap_err().contains("cannot import os"));
-        let reads = Scene::new("from motion import *\ndef draw(c, t):\n    Path('C:/Windows/win.ini').read_text()\n", 64, 36, 30.0, Some(1.0), None);
+        let private = if cfg!(windows) { "C:/Windows/win.ini" } else { "/etc/hosts" };
+        let reads = Scene::new(&format!("from motion import *\ndef draw(c, t):\n    Path('{private}').read_text()\n"), 64, 36, 30.0, Some(1.0), None);
         assert!(frames(&reads, &[0.0], &[], &no).unwrap_err().contains("can only read fonts"));
     }
 
