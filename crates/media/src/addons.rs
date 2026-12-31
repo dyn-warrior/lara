@@ -1048,8 +1048,6 @@ fn copy_tree(from: &std::path::Path, to: &std::path::Path) -> Result<(), String>
 mod tests {
     use super::*;
 
-    /// Against a running website (LARA_WEBSITE, LARA_CATALOG_KEY set): the signed list arrives
-    /// and is kept for later. `cargo test -p lara-media live_signed_catalog -- --ignored --nocapture`
     #[test]
     fn a_mac_gets_its_own_downloads_and_no_windows_programs() {
         let e = json!({ "id": "tool", "download": "https://e.com/tool-win64.zip", "size": "9 MB", "mac": { "size": "5 MB", "arm64": { "download": "https://e.com/arm.tar.xz" }, "x64": { "download": "https://e.com/x64.tar.xz" } } });
@@ -1060,6 +1058,8 @@ mod tests {
         assert!(on_mac(&json!({ "id": "t", "download": "https://github.com/me/windows-skills/archive/HEAD.zip" }), "arm64").is_some());
     }
 
+    /// Against a running website (LARA_WEBSITE, LARA_CATALOG_KEY set): the signed list arrives
+    /// and is kept for later. `cargo test -p lara-media live_signed_catalog -- --ignored --nocapture`
     #[test]
     #[ignore]
     fn live_signed_catalog() {
