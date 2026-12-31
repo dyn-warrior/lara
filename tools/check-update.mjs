@@ -93,25 +93,21 @@ if (mac) {
   execFileSync(join(dir, "lara-cli.exe"), [film, "do", "text.add", '{"text":"Hello","at":0,"duration":3}']);
   // Another app keeps Lara's command line open during the update.
   const other = spawn(join(dir, "lara-cli.exe"), ["mcp"], { stdio: ["pipe", "ignore", "ignore"] });
-  const debug = 9333;
-  const app = spawn(join(dir, "lara.exe"), [film], { stdio: "ignore", env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${debug}` } });
-  const page = await until("the window opens", 60, () => fetch(`http://127.0.0.1:${debug}/json`).then((r) => r.json()).then((l) => l.find((p) => p.url.includes("tauri.localhost"))).catch(() => null));
-  const ws = new WebSocket(page.webSocketDebuggerUrl);
-  await new Promise((r) => (ws.onopen = r));
-  let id = 0;
-  const run = (expression) => new Promise((done) => {
-    const mine = ++id;
-    const hear = (m) => { const d = JSON.parse(m.data); if (d.id === mine) { ws.removeEventListener("message", hear); done(d.result?.result?.value); } };
-    ws.addEventListener("message", hear);
-    ws.send(JSON.stringify({ id: mine, method: "Runtime.evaluate", params: { expression } }));
-  });
-  const press = (text, inside = "body") => run(`(() => { const b = [...document.querySelectorAll('${inside} button')].find((b) => b.offsetParent !== null && b.innerText.trim().startsWith('${text}')); b?.click(); return !!b; })()`);
-  await until("the welcome screen", 30, () => press("Continue without an account").then(async (ok) => ok || (await press("Use Lara without an account"))));
-  await nap(1); await press("Skip for now"); await nap(3); shot("1-notice");
+  const app = spawn(join(dir, "lara.exe"), [film], { stdio: "ignore" });
+  const user32 = `Add-Type -Name U -Namespace W -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f,uint x,uint y,uint d,UIntPtr e); [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h,out RECT r); public struct RECT { public int l,t,r,b; }'; $r=New-Object W.U+RECT; [void][W.U]::GetWindowRect((Get-Process lara).MainWindowHandle,[ref]$r); $x=$r.l; $y=$r.t; $w=$r.r-$r.l; $h=$r.b-$r.t; `;
+  // Clicks a place in the window, measured from its middle or from its bottom-left corner.
+  const click = (x, y) => powershell(`${user32} [void][W.U]::SetCursorPos(${x},${y}); Start-Sleep -m 200; [W.U]::mouse_event(2,0,0,0,[UIntPtr]::Zero); [W.U]::mouse_event(4,0,0,0,[UIntPtr]::Zero)`);
+  await until("the window opens", 60, () => powershell("(Get-Process lara -ErrorAction SilentlyContinue).MainWindowTitle").includes("My film"));
+  await nap(10);
+  click("($x+[int]($w/2))", "($y+[int]($h/2)+124)"); await nap(3); shot("0-connect");
+  click("($x+[int]($w/2))", "($y+[int]($h/2)+100)"); await nap(5);
+  powershell("Add-Type -A System.Windows.Forms; [Windows.Forms.SendKeys]::SendWait('{ESC}')"); await nap(3);
+  shot("1-notice");
   step("Press Update, then Restart to update");
-  await until("the notice has Update", 40, () => press("Update", ".upd-card"));
-  await nap(1); shot("2-downloading");
-  await until("the new version is downloaded and Restart is pressed", 90, () => press("Restart to update", ".upd-card"));
+  const button = () => click("($x+75)", "($y+$h-90)");
+  button();
+  await until("the new version is downloaded", 60, () => existsSync(join(process.env.APPDATA, "Lara/updates", `Lara-${NEW}.package`)));
+  await nap(2); shot("2-ready"); button();
   await until("the old version closed", 60, () => app.exitCode !== null);
   await nap(4); shot("3-installing");
   await until("the new version is installed", 240, () => version() === NEW);
