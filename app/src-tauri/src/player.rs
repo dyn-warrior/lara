@@ -20,13 +20,19 @@ struct Shared {
 #[derive(Clone)]
 pub struct Player {
     shared: Arc<Mutex<Shared>>,
+    thread: std::thread::Thread,
 }
 
 impl Player {
     pub fn start() -> Player {
         let shared = Arc::new(Mutex::new(Shared { playing: false, snippet: false, pos: 0.0, project: Arc::new(Project::new("")), bank: Bank::new() }));
         let for_thread = shared.clone();
-        std::thread::spawn(move || {
+        let thread = std::thread::spawn(move || {
+            // Where one device both plays and records, macOS asks for the microphone as soon as sound opens, so on a
+            // Mac it opens with the first playback rather than when Lara starts.
+            while cfg!(target_os = "macos") && !for_thread.lock().is_ok_and(|s| s.playing) {
+                std::thread::park();
+            }
             // The stream must stay alive on the thread that made it.
             let _stream = open(for_thread.clone());
             if _stream.is_none() {
@@ -47,7 +53,7 @@ impl Player {
                 std::thread::park();
             }
         });
-        Player { shared }
+        Player { shared, thread: thread.thread().clone() }
     }
 
     pub fn set_project(&self, p: Arc<Project>) {
@@ -68,6 +74,7 @@ impl Player {
             s.playing = true;
             s.snippet = false;
         }
+        self.thread.unpark();
     }
 
     /// Play a fraction of a second of sound from `from`, as when scrubbing. Does nothing during normal playback.
@@ -81,6 +88,7 @@ impl Player {
             s.playing = true;
             s.snippet = true;
         }
+        self.thread.unpark();
         let shared = self.shared.clone();
         std::thread::spawn(move || {
             std::thread::sleep(Duration::from_millis(130));

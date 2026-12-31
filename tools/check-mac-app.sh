@@ -67,6 +67,8 @@ open "$app" --env LARA_DATA_DIR="$LARA_DATA_DIR" --env LARA_CACHE_DIR="$LARA_CAC
 sleep 12
 pgrep -x lara > /dev/null || { cat ~/Library/Logs/DiagnosticReports/lara* 2>/dev/null | head -60; fail "the app closed"; }
 shot 1-welcome
+asked=$(osascript -e 'tell application "System Events" to if exists process "UserNotificationCenter" then count windows of process "UserNotificationCenter"' || true)
+[ "${asked:-0}" = 0 ] || fail "macOS asked for a permission before Lara was used"
 all=$(clips)
 key 'keystroke "a" using command down'; key 'key code 51'; key 'keystroke "s" using command down' 3
 [ "$(clips)" = "$all" ] || fail "keys reached the film behind the welcome screen"
@@ -77,7 +79,10 @@ key 'keystroke "a" using command down'; key 'key code 51'; shot 4-deleted; key '
 [ "$(clips)" = 0 ] || fail "Command-A, Delete and Command-S did not empty the film"
 key 'keystroke "z" using command down'; key 'keystroke "s" using command down' 3
 [ "$(clips)" = "$all" ] || fail "Command-Z did not bring the clips back"
-key 'keystroke space' 2; shot 5-playing; key 'keystroke space'
+key 'keystroke space' 2; shot 5-playing
+# A sound device that also records makes macOS ask once sound plays; the answer changes nothing here.
+osascript -e 'tell application "System Events" to tell process "UserNotificationCenter" to click button 1 of window 1' > /dev/null 2>&1 && echo "macOS asked for the microphone when sound started" && osascript -e 'tell application "Lara" to activate' && sleep 2
+key 'keystroke space'
 key 'keystroke "k" using command down'; key 'keystroke "blur"' 2; shot 6-search; key 'key code 53'
 curl -s -o /dev/null -w "Lara answers on its own port: %{http_code}\n" --max-time 5 "$(/usr/bin/python3 -c "import json,os;d=json.load(open(os.environ['LARA_DATA_DIR']+'/mcp-server.json'));print(d.get('url') or 'http://127.0.0.1:%s/mcp' % d['port'])")"
 key 'keystroke "s" using command down' 2
