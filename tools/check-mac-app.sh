@@ -27,7 +27,7 @@ arch=$(uname -m)
 find "$app" -type f -size +8k -print0 | while IFS= read -r -d '' f; do
   case $(file -b "$f") in *Mach-O*) lipo -archs "$f" | grep -q "$arch" || fail "$f is not for $arch"; echo "$(lipo -archs "$f")  ${f#"$app"/}" ;; esac
 done
-if find "$app" -name '*.exe' -o -name '*.dll' | grep -q .; then fail "Windows files inside"; fi
+if find "$app" -name '*.exe' -o -name '*.dll' | grep .; then fail "Windows files inside"; fi
 "$res/node/node" --version
 "$res/whisper/whisper-cli" --help > /dev/null 2>&1 || fail "whisper-cli does not start"
 otool -L "$res/whisper/whisper-cli" "$res/lara-cli" "$app/Contents/MacOS/lara" | grep -E '/(opt/homebrew|usr/local|Users)/' && fail "links to a library only this computer has"
