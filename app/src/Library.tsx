@@ -3,7 +3,7 @@ import { open, save } from "@tauri-apps/plugin-dialog";
 import { api, Bin, Media, View, sec } from "./api";
 import { Icon } from "./icons";
 import { thumbUrl } from "./Timeline";
-import { fromEvent, useEscape } from "./keys";
+import { fromEvent, keyText, useEscape } from "./keys";
 
 type Exec = (id: string, params?: Record<string, unknown>) => Promise<any>;
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
@@ -442,7 +442,7 @@ export function ShortcutsDialog(props: { exec: Exec; onClose: () => void; say: (
         {rows.map((r) => (
           <div key={r.command} className="layer" style={{ cursor: "default" }}>
             <span className="lname" title={r.command}>{r.title} <span className="dim">· {r.group}</span></span>
-            {r.bindings.map((b, i) => <kbd key={i} className="kbd" title={b.panel === "global" ? "Works everywhere" : `Only in the ${b.panel}`}>{b.keys}{b.panel !== "global" ? ` (${b.panel})` : ""}</kbd>)}
+            {r.bindings.map((b, i) => <kbd key={i} className="kbd" title={b.panel === "global" ? "Works everywhere" : `Only in the ${b.panel}`}>{keyText(b.keys)}{b.panel !== "global" ? ` (${b.panel})` : ""}</kbd>)}
             <button className={"chip" + (capture === r.command ? " on" : "")} onClick={() => setCapture(capture === r.command ? null : r.command)}>{capture === r.command ? "Press keys… (Esc stops)" : r.keys.length ? "Change" : "Set"}</button>
             {r.keys.length > 0 && <button className="mini" title="Remove its keys" onClick={async () => { await props.exec("shortcut.clear", { command: r.command }); reload(); }}>×</button>}
           </div>

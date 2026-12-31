@@ -22,4 +22,4 @@ pub use colorspace::{convert as convert_space, find as find_space, Space, SPACES
 pub use scopes::{compute as compute_scopes, Scopes};
 pub use grade::{apply as apply_grade, bake as bake_grade, GradeCtx, Lut};
 pub use transitions::blend as blend_transition;
-pub use text::{parse_color, Bitmap, Font, Glyph};
+pub use text::{font_dirs, parse_color, Bitmap, Font, Glyph};

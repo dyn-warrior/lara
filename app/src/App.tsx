@@ -24,7 +24,7 @@ import { MaskOverlay } from "./Graphics";
 import { CameraGrid, MulticamMaker, currentMulticam } from "./Multicam";
 import { SendModal } from "./Interchange";
 import Ask from "./Ask";
-import { bindingsFor, fromEvent } from "./keys";
+import { bindingsFor, fromEvent, keyText } from "./keys";
 import { JobsChip, LinkDialog, PrefsDialog, ProjectDialog, ShortcutsDialog } from "./Library";
 import Assets from "./Assets";
 import Home, { Start } from "./Home";
@@ -403,7 +403,7 @@ export default function App() {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
       if (["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName) && !(e.key === "Escape")) {
-        if (!(e.ctrlKey && e.key.toLowerCase() === "k")) return;
+        if (!((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k")) return;
       }
       const ctrl = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
       if (ctrl && k === "k") { e.preventDefault(); setPalette((p) => (p ? null : {})); return; }
@@ -475,24 +475,24 @@ export default function App() {
           {menu && (
             <div className="menu-pop" onMouseLeave={() => setMenu(false)} onClick={() => setMenu(false)}>
               <div className="mgroup">Project</div>
-              <button onClick={newProject}>New project <small>Ctrl+N</small></button>
-              <button onClick={openProject}>Open… <small>Ctrl+O</small></button>
-              <button onClick={() => saveProject(false)}>Save <small>Ctrl+S</small></button>
-              <button onClick={() => saveProject(true)}>Save as… <small>Ctrl+Shift+S</small></button>
+              <button onClick={newProject}>New project <small>{keyText("Ctrl+N")}</small></button>
+              <button onClick={openProject}>Open… <small>{keyText("Ctrl+O")}</small></button>
+              <button onClick={() => saveProject(false)}>Save <small>{keyText("Ctrl+S")}</small></button>
+              <button onClick={() => saveProject(true)}>Save as… <small>{keyText("Ctrl+Shift+S")}</small></button>
               <button onClick={async () => { const p = await save({ defaultPath: `${view.project.name || "Untitled"} copy.lara`, filters: [{ name: "Lara project", extensions: ["lara"] }] }); if (p) { const r = await exec("file.save-copy", { path: p }); if (r) say("Saved a copy."); } }}>Save a copy…</button>
               <button onClick={() => setDialog("project")}>Project details…</button>
               <button onClick={() => exec("file.new-sequence")}>New sequence</button>
               <div className="mgroup">Media</div>
-              <button onClick={() => addFiles()}>Import media… <small>Ctrl+I</small></button>
+              <button onClick={() => addFiles()}>Import media… <small>{keyText("Ctrl+I")}</small></button>
               <button onClick={() => setDialog("link")}>Relink missing media…</button>
               <div className="mgroup">Output</div>
-              <button onClick={() => setExporting(true)}>Export… <small>Ctrl+E</small></button>
+              <button onClick={() => setExporting(true)}>Export… <small>{keyText("Ctrl+E")}</small></button>
               <button onClick={async () => { const p = await save({ defaultPath: `${view.project.name || "Untitled"} still.png`, filters: [{ name: "Picture", extensions: ["png", "jpg", "tif", "bmp"] }] }); if (p) { const ext = p.split(".").pop()!.toLowerCase(); const r = await exec("file.export-frame", { path: p, time: playhead, format: ({ jpg: "jpeg", tif: "tiff" } as Record<string, string>)[ext] ?? ext }); if (r) say("Saved the picture."); } }}>Export still frame…</button>
               <button onClick={() => setSending(true)}>Send to another editor (XML, EDL, AAF)…</button>
               <div className="mgroup">Every tool, by area</div>
               <div onClick={(e) => e.stopPropagation()}><MenuAreas onDone={() => setMenu(false)} /></div>
               <div className="mgroup">Lara</div>
-              <button onClick={() => setPalette({})}>All tools and commands… <small>Ctrl+K</small></button>
+              <button onClick={() => setPalette({})}>All tools and commands… <small>{keyText("Ctrl+K")}</small></button>
               <button onClick={() => setDialog("keys")}>Keyboard shortcuts…</button>
               <button onClick={() => setDialog("prefs")}>Preferences…</button>
               <button onClick={() => setDialog("about")}>About Lara…</button>
@@ -500,8 +500,8 @@ export default function App() {
           )}
         </div>
         <span className="tsep" />
-        <button className="ibtn" disabled={!view.canUndo} onClick={() => exec("edit.undo")} title={view.undoLabel ? `Undo: ${view.undoLabel} (Ctrl+Z)` : "Undo (Ctrl+Z)"}><Icon name="undo" size={17} /></button>
-        <button className="ibtn" disabled={!view.canRedo} onClick={() => exec("edit.redo")} title={view.redoLabel ? `Redo: ${view.redoLabel} (Ctrl+Shift+Z)` : "Redo (Ctrl+Shift+Z)"}><Icon name="redo" size={17} /></button>
+        <button className="ibtn" disabled={!view.canUndo} onClick={() => exec("edit.undo")} title={keyText(view.undoLabel ? `Undo: ${view.undoLabel} (Ctrl+Z)` : "Undo (Ctrl+Z)")}><Icon name="undo" size={17} /></button>
+        <button className="ibtn" disabled={!view.canRedo} onClick={() => exec("edit.redo")} title={keyText(view.redoLabel ? `Redo: ${view.redoLabel} (Ctrl+Shift+Z)` : "Redo (Ctrl+Shift+Z)")}><Icon name="redo" size={17} /></button>
         <div className="spacer" />
         <div className="pages" title="Edit">
           <button className={page === "edit" ? "on" : ""} onClick={() => setPage("edit")}><Icon name="scissors" size={14} /> Edit</button>
@@ -512,7 +512,7 @@ export default function App() {
         </div>
         <div className="title-center">
           <input className="name" value={view.project.name} onChange={(e) => setView({ ...view, project: { ...view.project, name: e.target.value } })} onBlur={(e) => exec("project.rename", { name: e.target.value || "Untitled" })} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} title="Project name" />
-          <span className={"savestate" + (view.dirty ? " dirty" : "")} onClick={() => view.dirty && saveProject(false)} title={view.dirty ? "Save (Ctrl+S)" : undefined}>{view.dirty ? "Unsaved" : view.path ? "Saved" : ""}</span>
+          <span className={"savestate" + (view.dirty ? " dirty" : "")} onClick={() => view.dirty && saveProject(false)} title={view.dirty ? keyText("Save (Ctrl+S)") : undefined}>{view.dirty ? "Unsaved" : view.path ? "Saved" : ""}</span>
         </div>
         <div className="spacer" />
         <ThemeButton />
@@ -586,7 +586,7 @@ export default function App() {
           <button className="ibtn" onClick={() => exec("trim.ripple-next")} title="Delete right: from the playhead to the clip end (W)"><Icon name="splitR" size={17} /></button>
           <button className="ibtn" onClick={() => exec("clip.delete")} title="Delete (Delete)"><Icon name="trash" size={17} /></button>
           <span className="sep" />
-          <button className="ibtn" onClick={() => exec("clip.duplicate")} title="Duplicate (Ctrl+D)"><Icon name="copy" size={17} /></button>
+          <button className="ibtn" onClick={() => exec("clip.duplicate")} title={keyText("Duplicate (Ctrl+D)")}><Icon name="copy" size={17} /></button>
           <button className="ibtn" onClick={() => exec("clip.insert-frame-hold-segment")} title="Freeze frame at the playhead"><Icon name="freeze" size={17} /></button>
           <button className="ibtn" disabled={!pictureSel.length} onClick={() => exec("effect.add", { kind: "flip_horizontal", clips: pictureSel })} title={pictureSel.length ? "Mirror the selected clip" : "Mirror: select a picture clip first"}><Icon name="flip" size={17} /></button>
           <button className="ibtn" disabled={!pictureSel.length} onClick={() => exec("effect.add", { kind: "crop", clips: pictureSel })} title={pictureSel.length ? "Crop the selected clip (settings in Details → Effects)" : "Crop: select a picture clip first"}><Icon name="crop" size={17} /></button>

@@ -610,7 +610,7 @@ pub fn claude_code_command() -> String {
 /// The setup any MCP app takes (Antigravity, Claude Desktop, Cursor, Windsurf, VS Code...): `lara-cli mcp` over
 /// stdio, which needs no token in the app's file (it reads this computer's token itself) and talks to the open Lara.
 pub fn client_config() -> String {
-    let cli = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join(if cfg!(windows) { "lara-cli.exe" } else { "lara-cli" }))).unwrap_or_else(|| "lara-cli".into());
+    let cli = crate::settings::install_dir().map(|d| d.join(if cfg!(windows) { "lara-cli.exe" } else { "lara-cli" })).unwrap_or_else(|| "lara-cli".into());
     serde_json::to_string_pretty(&json!({ "mcpServers": { "lara": { "command": cli.display().to_string(), "args": ["mcp"] } } })).unwrap_or_default()
 }
 

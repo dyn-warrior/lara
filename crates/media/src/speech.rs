@@ -95,6 +95,9 @@ pub fn transcribe(path: &str, model: &str, language: &str) -> Result<Vec<Heard>,
     let out = std::env::temp_dir().join(format!("lara-words-{}-{}-{}.json", std::process::id(), crate::agent::unique(), model.replace('.', "-")));
     let _ = std::fs::remove_file(&out);
     let lang = if model.ends_with(".en") { "en" } else { language };
+    if let Some(engine) = whisper_program() {
+        return transcribe_with(&engine, path, &model_file, lang);
+    }
     let filter = format!("whisper=model='{}':language={lang}:queue=3:format=json:max_len=1:destination='{}':use_gpu=false", filter_path(&model_file), filter_path(&out));
     let status = tool("ffmpeg")
         .args(["-y", "-v", "error", "-i", path, "-vn", "-ac", "1", "-ar", "16000", "-af", &filter, "-f", "null", "-"])
@@ -106,6 +109,49 @@ pub fn transcribe(path: &str, model: &str, language: &str) -> Result<Vec<Heard>,
     let bytes = std::fs::read(&out).map_err(|_| "The speech recogniser gave no answer.".to_string())?;
     let _ = std::fs::remove_file(&out);
     Ok(parse_words(&mend(&bytes)))
+}
+
+/// The whisper.cpp program installed with Lara on Macs, where the FFmpeg builds come without that engine.
+fn whisper_program() -> Option<PathBuf> {
+    crate::settings::install_dir().map(|d| d.join("whisper").join("whisper-cli")).filter(|p| p.is_file())
+}
+
+fn transcribe_with(engine: &Path, path: &str, model: &Path, lang: &str) -> Result<Vec<Heard>, String> {
+    let base = std::env::temp_dir().join(format!("lara-words-{}-{}", std::process::id(), crate::agent::unique()));
+    let (wav, json) = (base.with_extension("wav"), base.with_extension("json"));
+    let ready = tool("ffmpeg").args(["-y", "-v", "error", "-i", path, "-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le"]).arg(&wav).status();
+    let heard = ready.is_ok_and(|s| s.success())
+        && Command::new(engine)
+            .arg("-m").arg(model).arg("-f").arg(&wav).args(["-l", lang, "-ml", "1", "-oj", "-np", "-of"]).arg(&base)
+            .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null())
+            .status().is_ok_and(|s| s.success());
+    let bytes = std::fs::read(&json);
+    let _ = std::fs::remove_file(&wav);
+    let _ = std::fs::remove_file(&json);
+    if !heard {
+        return Err("Lara could not listen to this file.".into());
+    }
+    Ok(parse_words(&mend(&token_lines(&bytes.map_err(|_| "The speech recogniser gave no answer.".to_string())?))))
+}
+
+/// whisper.cpp's own JSON as the lines FFmpeg's filter writes. Worked on as bytes: a token can hold half a character.
+fn token_lines(json: &[u8]) -> Vec<u8> {
+    let (mut out, mut from, mut to) = (vec![], None, None);
+    for line in json.split(|b| *b == b'\n').map(<[u8]>::trim_ascii) {
+        let number = |key: &[u8]| std::str::from_utf8(line.strip_prefix(key)?).ok()?.trim_matches([',', ' ']).parse::<i64>().ok();
+        if let Some(n) = number(b"\"from\":") {
+            from = Some(n);
+        } else if let Some(n) = number(b"\"to\":") {
+            to = Some(n);
+        } else if let Some(text) = line.strip_prefix(b"\"text\": \"") {
+            if let (Some(a), Some(b), Some(end)) = (from.take(), to.take(), text.iter().rposition(|c| *c == b'"')) {
+                out.extend_from_slice(format!("{{\"start\":{a},\"end\":{b},\"text\":\"").as_bytes());
+                out.extend_from_slice(&text[..end]);
+                out.extend_from_slice(b"\"}\n");
+            }
+        }
+    }
+    out
 }
 
 /// Whisper writes one token per line, and in scripts such as Hindi, Urdu or Arabic a token can be part of a
@@ -237,7 +283,7 @@ fn voices_dir() -> std::path::PathBuf {
 }
 
 fn piper_exe() -> Option<std::path::PathBuf> {
-    let p = crate::settings::data_dir().join("tools").join("py").join("Scripts").join(if cfg!(windows) { "piper.exe" } else { "piper" });
+    let p = crate::settings::data_dir().join("tools").join("py").join(if cfg!(windows) { "Scripts/piper.exe" } else { "bin/piper" });
     p.is_file().then_some(p)
 }
 
@@ -293,7 +339,7 @@ pub fn voices() -> Result<Value, String> {
     // Natural neural voices first: they sound like a person; the system voices sound like a machine.
     let mut list: Vec<Value> = addon_voices().into_iter().map(|v| json!({ "name": v["name"], "culture": v["culture"], "gender": v["gender"], "quality": "natural (neural)" })).collect();
     list.extend(neural_voices().into_iter().map(|(n, _, lang)| json!({ "name": n, "culture": lang, "gender": "", "quality": "natural (neural)" })));
-    let out = powershell("Add-Type -AssemblyName System.Speech; $s=New-Object System.Speech.Synthesis.SpeechSynthesizer; $s.GetInstalledVoices() | ForEach-Object { $_.VoiceInfo.Name + '|' + $_.VoiceInfo.Culture + '|' + $_.VoiceInfo.Gender }").unwrap_or_default();
+    let out = if cfg!(target_os = "macos") { list.extend(mac_voices()); String::new() } else { powershell("Add-Type -AssemblyName System.Speech; $s=New-Object System.Speech.Synthesis.SpeechSynthesizer; $s.GetInstalledVoices() | ForEach-Object { $_.VoiceInfo.Name + '|' + $_.VoiceInfo.Culture + '|' + $_.VoiceInfo.Gender }").unwrap_or_default() };
     list.extend(out.lines().filter_map(|l| {
         let p: Vec<&str> = l.trim().split('|').collect();
         (p.len() == 3).then(|| json!({ "name": p[0], "culture": p[1], "gender": p[2], "quality": "robotic (system)" }))
@@ -302,6 +348,34 @@ pub fn voices() -> Result<Value, String> {
         return Err("No voices are installed on this computer.".into());
     }
     Ok(json!(list))
+}
+
+/// The voices that come with macOS, from lines such as `Samantha            en_US    # Hello! My name is Samantha.`
+fn mac_voices() -> Vec<Value> {
+    let out = Command::new("say").args(["-v", "?"]).output().map(|o| String::from_utf8_lossy(&o.stdout).to_string()).unwrap_or_default();
+    let mut list: Vec<Value> = out.lines().filter_map(|l| {
+        let (name, lang) = l.split('#').next()?.trim().rsplit_once(char::is_whitespace)?;
+        Some(json!({ "name": name.trim(), "culture": lang.replace('_', "-"), "gender": "", "quality": "system" }))
+    }).collect();
+    list.sort_by_key(|v| !v["culture"].as_str().unwrap_or("").starts_with("en"));
+    list
+}
+
+/// Read text aloud with a macOS voice.
+fn mac_say(text: &str, voice: &str, pitch: &str, pace: f64, wav: &Path) -> Result<(), String> {
+    let words = std::env::temp_dir().join(format!("lara-words-{}-{}.txt", std::process::id(), crate::agent::unique()));
+    // The voices read [[...]] as instructions, so none may come from the text itself.
+    let plain = text.replace("[[", "[ [");
+    let tune = match pitch { "extraLow" => "[[pbas -12]] ", "low" => "[[pbas -6]] ", "high" => "[[pbas +6]] ", "extraHigh" => "[[pbas +12]] ", _ => "" };
+    std::fs::write(&words, format!("{tune}{plain}")).map_err(|e| e.to_string())?;
+    let mut c = Command::new("say");
+    if !voice.is_empty() {
+        c.args(["-v", voice]);
+    }
+    let out = c.args(["-r", &format!("{:.0}", 175.0 * pace.clamp(0.5, 2.0)), "--file-format=WAVE", "--data-format=LEI16@22050", "-o"]).arg(wav).arg("-f").arg(&words).output();
+    let _ = std::fs::remove_file(&words);
+    let out = out.map_err(|e| format!("Lara could not use the computer's voices ({e})."))?;
+    if out.status.success() && wav.is_file() { Ok(()) } else { Err(format!("The computer's voice failed: {}", String::from_utf8_lossy(&out.stderr).lines().next().unwrap_or("no reason given"))) }
 }
 
 fn xml(x: &str) -> String {
@@ -356,6 +430,9 @@ pub fn speak(text: &str, voice: &str, pitch: &str, pace: f64, dir: Option<&str>)
         let info = crate::ffmpeg::probe(&wav.to_string_lossy())?;
         return Ok((wav.to_string_lossy().to_string(), info["duration"].as_f64().unwrap_or(0.0)));
     }
+    if cfg!(target_os = "macos") && !wav.is_file() {
+        mac_say(text, voice, pitch, pace, &wav).inspect_err(|_| { let _ = std::fs::remove_file(&wav); })?;
+    }
     if !wav.is_file() {
         let pitch_name = match pitch { "extraLow" => "x-low", "low" => "low", "high" => "high", "extraHigh" => "x-high", _ => "medium" };
         let ssml = format!("<speak version=\"1.0\" xmlns=\"http://www.w3.org/2001/10/synthesis\" xml:lang=\"en-US\"><prosody pitch=\"{pitch_name}\">{}</prosody></speak>", xml(text));
@@ -387,12 +464,24 @@ static RECORDING: Mutex<Option<Recorder>> = Mutex::new(None);
 
 /// Names of the microphones FFmpeg can see.
 pub fn microphones() -> Vec<String> {
+    if cfg!(target_os = "macos") {
+        let out = tool("ffmpeg").args(["-hide_banner", "-f", "avfoundation", "-list_devices", "true", "-i", ""]).stderr(Stdio::piped()).output();
+        return out.map(|o| mac_microphones(&String::from_utf8_lossy(&o.stderr))).unwrap_or_default();
+    }
     let out = tool("ffmpeg").args(["-hide_banner", "-list_devices", "true", "-f", "dshow", "-i", "dummy"]).stderr(Stdio::piped()).output();
     let text = out.map(|o| String::from_utf8_lossy(&o.stderr).to_string()).unwrap_or_default();
     text.lines().filter(|l| l.contains("(audio)")).filter_map(|l| {
         let a = l.find('"')? + 1;
         let b = l[a..].find('"')? + a;
         Some(l[a..b].to_string())
+    }).collect()
+}
+
+/// The names under "AVFoundation audio devices:", from lines such as `[AVFoundation indev @ 0x1] [0] MacBook Pro Microphone`.
+fn mac_microphones(said: &str) -> Vec<String> {
+    said.lines().skip_while(|l| !l.contains("audio devices")).skip(1).filter_map(|l| {
+        let (n, name) = l.split_once("] [")?.1.split_once("] ")?;
+        n.parse::<u32>().ok().map(|_| name.trim().to_string())
     }).collect()
 }
 
@@ -410,7 +499,11 @@ pub fn start_recording(source: &str, dir: Option<&str>) -> Result<(), String> {
         cmd.args(["-re", "-f", "lavfi", "-i", gen]);
     } else {
         let device = if source.is_empty() { microphones().into_iter().next().ok_or("No microphone was found.")? } else { source.to_string() };
-        cmd.args(["-f", "dshow", "-i", &format!("audio={device}")]);
+        if cfg!(target_os = "macos") {
+            cmd.args(["-f", "avfoundation", "-i", &format!(":{device}")]);
+        } else {
+            cmd.args(["-f", "dshow", "-i", &format!("audio={device}")]);
+        }
     }
     cmd.args(["-ar", "48000", "-ac", "2"]).arg(&path).stdin(Stdio::piped());
     let child = cmd.spawn().map_err(|e| format!("Lara could not start the recording ({e})."))?;
@@ -461,6 +554,18 @@ mod tests {
         let en = parse_words(&mend(b"{\"start\":0,\"end\":500,\"text\":\" Hello\"}\n{\"start\":500,\"end\":600,\"text\":\",\"}\n"));
         assert_eq!(en.len(), 1);
         assert_eq!(en[0].text, "Hello,");
+    }
+
+    #[test]
+    fn what_mac_programs_say_is_read() {
+        let mics = "[AVFoundation indev @ 0x1] AVFoundation video devices:\n[AVFoundation indev @ 0x1] [0] FaceTime HD Camera\n[AVFoundation indev @ 0x1] AVFoundation audio devices:\n[AVFoundation indev @ 0x1] [0] MacBook Pro Microphone\n[AVFoundation indev @ 0x1] [1] Mic [USB]\n: Input/output error\n";
+        assert_eq!(mac_microphones(mics), ["MacBook Pro Microphone", "Mic [USB]"]);
+        let m = "\u{645}".as_bytes();
+        let token = |a: u32, b: u32, t: &[u8]| [format!("\t\t{{\n\t\t\t\"timestamps\": {{\n\t\t\t\t\"from\": \"00:00:00,000\",\n\t\t\t\t\"to\": \"00:00:00,290\"\n\t\t\t}},\n\t\t\t\"offsets\": {{\n\t\t\t\t\"from\": {a},\n\t\t\t\t\"to\": {b}\n\t\t\t}},\n\t\t\t\"text\": \"").as_bytes(), t, b"\"\n\t\t},\n"].concat();
+        let all = [token(0, 290, b" Hello"), token(290, 400, b","), token(400, 500, &m[..1]), token(500, 600, &m[1..])].concat();
+        let words = parse_words(&mend(&token_lines(&all)));
+        assert_eq!(words.iter().map(|w| w.text.as_str()).collect::<Vec<_>>(), ["Hello,", "\u{645}"]);
+        assert_eq!((words[1].start, words[1].end), (0.4, 0.6));
     }
 
     /// Speak a sentence with the computer's voice, then let Whisper write it down, as the chat's microphone does.

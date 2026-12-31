@@ -9,6 +9,7 @@ dist/
 /.cargo/
 /bundle-extra/*
 !/bundle-extra/licenses/
+/bundle-extra/licenses/WHISPER.txt
 
 # Python
 __pycache__/

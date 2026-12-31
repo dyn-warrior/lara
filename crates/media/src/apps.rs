@@ -267,10 +267,10 @@ pub fn facts(repo: &str) -> Result<Value, String> {
         .and_then(|f| gh_file(repo, &branch, f))
         .map(|t| t.lines().filter_map(|l| l.trim().split_once('=').map(|(k, _)| k.trim().to_string())).filter(|k| !k.is_empty() && !k.starts_with('#')).take(12).collect())
         .unwrap_or_default();
-    let starters: Vec<String> = paths.iter().filter(|(p, d)| !d && depth(p) == 0 && (p.ends_with(".bat") || p.ends_with(".cmd") || p.ends_with(".ps1"))).map(|(p, _)| p.clone()).collect();
+    let starters: Vec<String> = paths.iter().filter(|(p, d)| !d && depth(p) == 0 && if cfg!(windows) { p.ends_with(".bat") || p.ends_with(".cmd") || p.ends_with(".ps1") } else { p.ends_with(".sh") || p.ends_with(".command") }).map(|(p, _)| p.clone()).collect();
 
     // A ready-made Windows program in the latest release.
-    let release = if limited { None } else { addons::github_get(&format!("https://api.github.com/repos/{repo}/releases/latest"), false).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).and_then(|r| {
+    let release = if limited || !cfg!(windows) { None } else { addons::github_get(&format!("https://api.github.com/repos/{repo}/releases/latest"), false).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).and_then(|r| {
         r["assets"].as_array()?.iter().find(|a| {
             let n = a["name"].as_str().unwrap_or("").to_lowercase();
             (n.ends_with(".exe") || n.ends_with(".msi") || (n.ends_with(".zip") && (n.contains("win") || n.contains("x64")))) && !n.contains("arm64")
@@ -480,11 +480,11 @@ const GIT: &str = "https://github.com/git-for-windows/git/releases/download/v2.5
 /// Git, for packages taken straight from a repository. When `asks` (a package list) names one and the computer has no
 /// Git, the maker's small build is downloaded into Lara's data folder.
 pub(crate) fn git_for(asks: &str, say: &dyn Fn(&str)) -> Result<(), String> {
-    if !["git+", "git://", "\"github:"].iter().any(|m| asks.contains(m)) || git_dir().join("git.exe").is_file() || output(Command::new("git").arg("--version")).is_some() {
+    if !["git+", "git://", "\"github:"].iter().any(|m| asks.contains(m)) || git_dir().join("git.exe").is_file() || (crate::settings::can_try("git") && output(Command::new("git").arg("--version")).is_some()) {
         return Ok(());
     }
     if !cfg!(windows) {
-        return Err("This needs Git. Install it from git-scm.com, then press Install again.".into());
+        return Err(if cfg!(target_os = "macos") { "This needs Git. Open Terminal, run xcode-select --install, then press Install again." } else { "This needs Git. Install it from git-scm.com, then press Install again." }.into());
     }
     say("Getting Git");
     let home = crate::settings::data_dir().join("tools").join("git");
@@ -674,8 +674,10 @@ pub fn start(id: &str, starter: Option<&str>) -> Result<Value, String> {
             if !ok {
                 return Err("That is not one of the app's own starters.".into());
             }
-            let mut c = if s.ends_with(".ps1") { Command::new("powershell") } else { Command::new("cmd") };
-            if s.ends_with(".ps1") {
+            let mut c = Command::new(if !cfg!(windows) { "bash" } else if s.ends_with(".ps1") { "powershell" } else { "cmd" });
+            if !cfg!(windows) {
+                c.arg(home.join(s));
+            } else if s.ends_with(".ps1") {
                 c.args(["-ExecutionPolicy", "Bypass", "-File"]).arg(home.join(s));
             } else {
                 c.arg("/C").arg(home.join(s));
@@ -739,8 +741,19 @@ pub(crate) fn kill(c: &mut Child) {
         // npm and cmd start child processes: end the whole tree.
         let _ = quiet(Command::new("taskkill").args(["/T", "/F", "/PID", &c.id().to_string()])).stdout(Stdio::null()).stderr(Stdio::null()).status();
     }
+    #[cfg(not(windows))]
+    for pid in children(c.id()) {
+        let _ = Command::new("kill").args(["-9", &pid.to_string()]).stderr(Stdio::null()).status();
+    }
     let _ = c.kill();
     let _ = c.wait();
+}
+
+/// Every program a program started, and what those started.
+#[cfg(not(windows))]
+fn children(pid: u32) -> Vec<u32> {
+    let said = output(Command::new("pgrep").args(["-P", &pid.to_string()])).unwrap_or_default();
+    said.lines().filter_map(|l| l.trim().parse().ok()).flat_map(|p| [vec![p], children(p)].concat()).collect()
 }
 
 pub fn stop(id: &str) -> Result<Value, String> {

@@ -8,6 +8,7 @@ usage: python tools/make_notices.py   (from the lara folder)
 import json
 import os
 import re
+import shutil
 import subprocess
 
 OUT = os.path.join("bundle-extra", "licenses", "OPEN-SOURCE.txt")
@@ -31,8 +32,9 @@ def licence_texts(folder):
 
 
 def rust():
-    cargo = os.path.join(os.environ["USERPROFILE"], ".cargo", "bin", "cargo.exe")
-    meta = json.loads(subprocess.run([cargo, "metadata", "--format-version", "1", "--filter-platform", "x86_64-pc-windows-msvc"], capture_output=True, text=True, encoding="utf-8", check=True).stdout)
+    cargo = shutil.which("cargo") or os.path.join(os.path.expanduser("~"), ".cargo", "bin", "cargo")
+    host = re.search(r"^host: (.+)$", subprocess.run([shutil.which("rustc") or cargo.replace("cargo", "rustc"), "-vV"], capture_output=True, text=True, check=True).stdout, re.M).group(1)
+    meta = json.loads(subprocess.run([cargo, "metadata", "--format-version", "1", "--filter-platform", host], capture_output=True, text=True, encoding="utf-8", check=True).stdout)
     used = {n["id"] for n in meta["resolve"]["nodes"]}
     items = []
     for p in sorted(meta["packages"], key=lambda p: (p["name"], p["version"])):

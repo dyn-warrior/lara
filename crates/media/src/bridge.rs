@@ -513,8 +513,16 @@ pub fn before(s: &Session, sounds: &Sounds, id: &str, params: &Value) -> Result<
                     }
                 }
             }
+            if cfg!(target_os = "macos") {
+                for e in std::fs::read_dir("/Volumes").into_iter().flatten().flatten() {
+                    let name = e.file_name().to_string_lossy().to_string();
+                    if !name.starts_with('.') {
+                        places.push(json!({ "name": name, "path": e.path().to_string_lossy(), "kind": "drive" }));
+                    }
+                }
+            }
             let home = std::env::var("USERPROFILE").or_else(|_| std::env::var("HOME")).unwrap_or_default();
-            for name in ["Desktop", "Documents", "Downloads", "Videos", "Pictures", "Music"] {
+            for name in ["Desktop", "Documents", "Downloads", "Videos", "Movies", "Pictures", "Music"] {
                 let dir = format!("{home}/{name}");
                 if std::path::Path::new(&dir).is_dir() {
                     places.push(json!({ "name": name, "path": dir, "kind": "known" }));
@@ -796,8 +804,11 @@ pub fn before(s: &Session, sounds: &Sounds, id: &str, params: &Value) -> Result<
             if cfg!(windows) {
                 let _ = std::process::Command::new("cmd").args(["/C", "start", "", "ms-settings:speech"]).spawn();
                 p["opened"] = json!(true);
+            } else if cfg!(target_os = "macos") {
+                let _ = std::process::Command::new("open").arg("x-apple.systempreferences:com.apple.Accessibility-Settings.extension?SpokenContent").spawn();
+                p["opened"] = json!(true);
             } else {
-                return Err("Adding voices is only available on Windows.".into());
+                return Err("Add voices in your system's settings.".into());
             }
         }
         "export.resolve" | "queue.add" => {
@@ -1340,8 +1351,8 @@ mod diag_bridge_tests {
         let r = s.run("fonts.list", &p).unwrap();
         let drawable: Vec<&str> = r["fonts"]["drawable"].as_array().unwrap().iter().map(|f| f["family"].as_str().unwrap()).collect();
         assert!(drawable.contains(&"segoe ui") && drawable.contains(&"georgia"));
-        if cfg!(windows) {
-            assert!(r["fonts"]["installed"].as_array().unwrap().len() > 10, "Windows ships with fonts");
+        if cfg!(any(windows, target_os = "macos")) {
+            assert!(r["fonts"]["installed"].as_array().unwrap().len() > 10, "the system ships with fonts");
         }
         let p = before(&s, &Sounds::default(), "fonts.list", &json!({"system": false})).unwrap();
         assert!(s.run("fonts.list", &p).unwrap()["fonts"].is_null(), "no scan when not asked");
@@ -1461,7 +1472,7 @@ mod files_bridge_tests {
         let file = s.project.media(m).unwrap().path.clone();
         assert!(std::path::Path::new(&file).exists());
         go(&mut s, "media.make-offline", json!({"items": [m], "deleteFiles": true}));
-        if cfg!(windows) {
+        if cfg!(any(windows, target_os = "macos")) {
             assert!(!std::path::Path::new(&file).exists(), "moved to the recycle bin");
         }
         assert!(s.project.media(m).unwrap().offline);

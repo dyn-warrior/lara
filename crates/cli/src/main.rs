@@ -22,6 +22,7 @@ use std::process::{ExitCode, Stdio};
 const BACKSLASH: char = '\\';
 
 fn main() -> ExitCode {
+    lara_media::settings::widen_path();
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.first().map(String::as_str) == Some("3d") {
         return model3d::main(&args[1..]);

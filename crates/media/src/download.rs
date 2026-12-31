@@ -83,7 +83,7 @@ pub fn sign_out() {
 /// The Node.js Lara runs on (installed with it), else an add-on's, else the system's.
 fn node() -> Option<PathBuf> {
     let name = if cfg!(windows) { "node.exe" } else { "node" };
-    let beside = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("node").join(name)));
+    let beside = crate::settings::install_dir().map(|d| d.join("node").join(name));
     if let Some(p) = beside.filter(|p| p.is_file()) {
         return Some(p);
     }

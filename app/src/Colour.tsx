@@ -1,3 +1,4 @@
+import { keyText } from "./keys";
 import React, { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { open, save } from "@tauri-apps/plugin-dialog";
@@ -91,7 +92,7 @@ export default function ColourBox(props: { clip: Clip; view: View; exec: Exec; p
   const copyTo = async (which: "selected" | "all") => {
     if (!info) return;
     const ids = props.view.project.seq.tracks.filter((t) => t.kind === "video").flatMap((t) => t.clips).filter((c) => c.id !== clip.id && !c.text && (which === "all" || props.view.selection.includes(c.id))).map((c) => c.id);
-    if (!ids.length) { window.dispatchEvent(new CustomEvent("lara-toast", { detail: { text: which === "all" ? "There are no other video clips." : "Select the other clips on the timeline first (Ctrl+click).", bad: true } })); return; }
+    if (!ids.length) { window.dispatchEvent(new CustomEvent("lara-toast", { detail: { text: which === "all" ? "There are no other video clips." : keyText("Select the other clips on the timeline first (Ctrl+click)."), bad: true } })); return; }
     const steps: [string, Record<string, unknown>][] = [];
     for (const c of info.controls) steps.push(["grade.set", { clips: ids, key: c.key, value: c.value }]);
     for (const [name, pts] of Object.entries(info.curves ?? {})) for (const id of ids) steps.push(["grade.set-curve", { clip: id, curve: name, points: pts }]);

@@ -1,12 +1,12 @@
 # Building Lara
 
-Lara runs on Windows 10 and 11 (64-bit).
+Lara runs on Windows 10 and 11 (64-bit) and on macOS 13.5 or newer (Apple silicon and Intel).
 
 ## What you need
 
 | | |
 |---|---|
-| [Rust](https://rustup.rs) | stable, with the Visual Studio C++ build tools that rustup offers to install |
+| [Rust](https://rustup.rs) | stable. On Windows, with the Visual Studio C++ build tools that rustup offers to install; on a Mac, with Xcode's command line tools (`xcode-select --install`) and [CMake](https://cmake.org) |
 | [Node.js](https://nodejs.org) | 20 or newer |
 | [FFmpeg](https://ffmpeg.org/download.html) | `ffmpeg` and `ffprobe` on the PATH, or their folder in `LARA_FFMPEG_DIR` |
 
@@ -20,10 +20,10 @@ Run these in the repository folder.
 |---|---|
 | `npm run setup` | Installs packages and prepares `bundle-extra/`. Run it once, and again after changing the packages in `agent/`. |
 | `npm run dev` | Starts Lara with live reload of the interface |
-| `npm run build` | Builds `target/release/lara.exe` |
+| `npm run build` | Builds the program in `target/release/` |
 | `npm test` | Runs the Rust tests |
 | `npm run check` | Type-checks and builds the interface |
-| `npm run installer` | Makes the installer in `target/release/bundle/nsis/` |
+| `npm run installer` | Makes the installer: `target/release/bundle/nsis/` on Windows, `target/release/bundle/dmg/` on a Mac |
 
 The first build compiles everything and takes several minutes.
 

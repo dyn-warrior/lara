@@ -123,16 +123,17 @@ def mix(c1, c2, u):
 # ---------------------------------------------------------------- fonts
 
 FONT_FILES = {
-    "sans": ["segoeui.ttf", "arial.ttf", "DejaVuSans.ttf"],
-    "sans-bold": ["segoeuib.ttf", "arialbd.ttf", "DejaVuSans-Bold.ttf"],
-    "black": ["seguibl.ttf", "ariblk.ttf", "arialbd.ttf"],
-    "condensed": ["bahnschrift.ttf", "ARIALNB.TTF", "arialbd.ttf"],
-    "serif": ["georgia.ttf", "times.ttf", "DejaVuSerif.ttf"],
-    "serif-bold": ["georgiab.ttf", "timesbd.ttf", "DejaVuSerif-Bold.ttf"],
-    "mono": ["consola.ttf", "cour.ttf", "DejaVuSansMono.ttf"],
-    "impact": ["impact.ttf", "ariblk.ttf"],
+    "sans": ["segoeui.ttf", "arial.ttf", "Arial.ttf", "DejaVuSans.ttf"],
+    "sans-bold": ["segoeuib.ttf", "arialbd.ttf", "Arial Bold.ttf", "DejaVuSans-Bold.ttf"],
+    "black": ["seguibl.ttf", "ariblk.ttf", "arialbd.ttf", "Arial Black.ttf"],
+    "condensed": ["bahnschrift.ttf", "ARIALNB.TTF", "arialbd.ttf", "Arial Narrow Bold.ttf"],
+    "serif": ["georgia.ttf", "times.ttf", "Georgia.ttf", "DejaVuSerif.ttf"],
+    "serif-bold": ["georgiab.ttf", "timesbd.ttf", "Georgia Bold.ttf", "DejaVuSerif-Bold.ttf"],
+    "mono": ["consola.ttf", "cour.ttf", "Courier New.ttf", "DejaVuSansMono.ttf"],
+    "impact": ["impact.ttf", "ariblk.ttf", "Impact.ttf"],
 }
-FONT_DIRS = [Path("C:/Windows/Fonts"), Path("/usr/share/fonts/truetype/dejavu"), Path("/Library/Fonts")]
+FONT_DIRS = [Path("C:/Windows/Fonts"), Path("/usr/share/fonts/truetype/dejavu"), Path("/Library/Fonts"),
+             Path("/System/Library/Fonts/Supplemental"), Path("/System/Library/Fonts")]
 
 
 @lru_cache(maxsize=256)

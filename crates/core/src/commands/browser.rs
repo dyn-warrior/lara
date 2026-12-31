@@ -22,7 +22,7 @@ pub static BROWSER: &[Command] = &[
         req("path", "text", "Any picture of the sequence."), opt("fps", "number", "Pictures a second. Default the project's rate."), opt("bin", "number", "The library folder to put it in."), opt("siblings", "text", "Filled in by Lara."), opt("infos", "text", "Filled in by Lara.")]),
     cmd!("cache.info", "What Lara keeps for itself", "Browser", "", false, cache_info, "Files Lara made for its own use (stand-in files, spoken text, recordings, speech models) and how much room they take.", [opt("cache", "text", "Filled in by Lara.")]),
     cmd!("cache.clean", "Clear what Lara keeps", "Browser", "", false, cache_clean, "Delete stand-in files and spoken text no clip uses. With all, also the proxies in use, which are then detached.", [opt("all", "bool", "Also remove files that are in use."), opt("cache", "text", "Filled in by Lara.")]),
-    cmd!("voice.download-voices", "Add more voices", "Speech", "", false, download_voices, "Lara speaks with the voices Windows has. This opens the place in Windows settings where more can be added.", [opt("wait", "bool", "Not used."), opt("opened", "bool", "Filled in by Lara.")]),
+    cmd!("voice.download-voices", "Add more voices", "Speech", "", false, download_voices, "Lara speaks with the voices your computer has. This opens the place in its settings where more can be added.", [opt("wait", "bool", "Not used."), opt("opened", "bool", "Filled in by Lara.")]),
 ];
 
 #[derive(Clone, Debug, Default)]
@@ -490,7 +490,7 @@ fn cache_clean(s: &mut Session, p: &Value) -> Result<Value> {
 
 fn download_voices(_: &mut Session, p: &Value) -> Result<Value> {
     if flag(p, "opened") != Some(true) {
-        bail!("Lara has to open Windows settings for this. Use it from the app or the command-line tool.");
+        bail!("Lara has to open the computer's settings for this. Use it from the app or the command-line tool.");
     }
-    Ok(json!({ "opened": "Windows speech settings", "hint": "Add a voice there, then use \"List voices\" in Lara." }))
+    Ok(json!({ "opened": "Speech settings", "hint": "Add a voice there, then use \"List voices\" in Lara." }))
 }

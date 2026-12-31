@@ -1,3 +1,4 @@
+import { keyText } from "./keys";
 import React, { createContext, useContext, useMemo, useState } from "react";
 import { Cmd } from "./api";
 import { Icon } from "./icons";
@@ -51,7 +52,7 @@ export function ToolButton(props: { c: Cmd }) {
     <div className="toolbtn">
       <button className="tb-main" data-cmd={c.id} onClick={() => run(c)} title={c.help}>
         <span className="tb-t">{c.title}{needsForm(c) ? "…" : ""}</span>
-        {c.keys && <kbd>{c.keys}</kbd>}
+        {c.keys && <kbd>{keyText(c.keys)}</kbd>}
       </button>
       {optional && !needsForm(c) && <button className="tb-more" onClick={() => run(c, true)} title={`${c.title}, with its settings`}>⋯</button>}
     </div>

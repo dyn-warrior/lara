@@ -50,7 +50,7 @@ pub fn python() -> Option<(String, Vec<String>)> {
     FOUND
         .get_or_init(|| {
             let tries: [(&str, &[&str]); 3] = [("python", &[]), ("py", &["-3"]), ("python3", &[])];
-            tries.iter().find_map(|(exe, pre)| {
+            tries.iter().filter(|(exe, _)| crate::settings::can_try(exe)).find_map(|(exe, pre)| {
                 let ok = quiet(Command::new(exe).args(*pre).args(["-I", "-c", "import numpy, PIL"])).stdout(Stdio::null()).stderr(Stdio::null()).status().map(|s| s.success()).unwrap_or(false);
                 ok.then(|| (exe.to_string(), pre.iter().map(|s| s.to_string()).collect()))
             })

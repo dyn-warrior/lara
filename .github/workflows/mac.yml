@@ -1,0 +1,91 @@
+name: Mac
+
+# Tests Lara on Macs with both kinds of processor and makes the installers.
+on:
+  push:
+    branches: [macos]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  LARA_FFMPEG_DIR: ${{ github.workspace }}/target/ffmpeg
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-15, name: Apple silicon, ffmpeg: macarm64 }
+          - { runner: macos-15-intel, name: Intel, ffmpeg: mac64 }
+    name: Tests (${{ matrix.name }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22.19.0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install FFmpeg
+        run: |
+          mkdir -p "$LARA_FFMPEG_DIR"
+          curl -fsSL "https://github.com/jellyfin/jellyfin-ffmpeg/releases/download/v8.1.4-1/jellyfin-ffmpeg_8.1.4-1_portable_${{ matrix.ffmpeg }}-gpl.tar.xz" | tar -xJ -C "$LARA_FFMPEG_DIR"
+          echo "$LARA_FFMPEG_DIR" >> "$GITHUB_PATH"
+      - run: python -m pip install numpy pillow
+      - run: npm ci --prefix agent
+      - name: Run the tests
+        run: cargo test --workspace --exclude lara --no-fail-fast
+
+  installer:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-15, name: Apple silicon, file: Lara-Mac-Apple-Silicon, ffmpeg: macarm64 }
+          - { runner: macos-15-intel, name: Intel, file: Lara-Mac-Intel, ffmpeg: mac64 }
+    name: Installer (${{ matrix.name }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22.19.0
+      - name: Prepare
+        run: npm run setup
+      - name: Collect the licence notices for the Mac parts
+        run: python3 tools/make_notices.py
+      - name: Make the installer
+        run: npm --prefix app run tauri -- build
+        env:
+          MACOSX_DEPLOYMENT_TARGET: "13.5"
+      - name: Name it
+        run: |
+          mkdir -p out
+          cp target/release/bundle/dmg/*.dmg "out/${{ matrix.file }}.dmg"
+          (cd out && shasum -a 256 *.dmg | tee "${{ matrix.file }}.sha256" && ls -la)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.file }}
+          path: out/
+      - name: Install FFmpeg
+        run: |
+          mkdir -p "$LARA_FFMPEG_DIR"
+          curl -fsSL "https://github.com/jellyfin/jellyfin-ffmpeg/releases/download/v8.1.4-1/jellyfin-ffmpeg_8.1.4-1_portable_${{ matrix.ffmpeg }}-gpl.tar.xz" | tar -xJ -C "$LARA_FFMPEG_DIR"
+      - name: Try it like a person would
+        run: bash tools/check-mac-app.sh "out/${{ matrix.file }}.dmg" check
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: check-${{ matrix.file }}
+          path: check/

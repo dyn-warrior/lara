@@ -1,3 +1,4 @@
+import { keyText } from "./keys";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Cmd, Param, View } from "./api";
 import { Icon } from "./icons";
@@ -84,7 +85,7 @@ export function Palette(props: { cmds: Cmd[]; actions: Action[]; view: View; sta
                 {q === "" && head}
                 <button className={"pal-item" + (n === at ? " on" : "")} onMouseEnter={() => setAt(n)} onClick={() => choose(i)}>
                   <div><div className="t">{i.title}</div><div className="h">{i.help}</div></div>
-                  {i.keys && <span className="k">{i.keys}</span>}
+                  {i.keys && <span className="k">{keyText(i.keys)}</span>}
                 </button>
               </React.Fragment>
             );

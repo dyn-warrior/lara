@@ -55,7 +55,34 @@ fn fetch_text(url: &str) -> Result<String, String> {
 }
 
 /// Keep only well-formed entries: a valid id, a name, and an https download or Python packages to install.
+///
+/// The list is written for Windows. An entry's `mac` holds what is different on a Mac (`mac.arm64` and `mac.x64` for one
+/// kind of processor), and an entry whose download is a Windows program is left out there when it has none.
 fn clean(list: &Value) -> Vec<Value> {
+    if cfg!(target_os = "macos") {
+        let a: Vec<Value> = list["addons"].as_array().into_iter().flatten().filter_map(|x| on_mac(x, if cfg!(target_arch = "aarch64") { "arm64" } else { "x64" })).collect();
+        return clean_entries(&json!({ "addons": a }));
+    }
+    clean_entries(list)
+}
+
+fn on_mac(entry: &Value, processor: &str) -> Option<Value> {
+    let mut out = entry.as_object()?.clone();
+    let own = out.remove("mac").unwrap_or(Value::Null);
+    if !own.is_object() {
+        let file = entry["download"].as_str().unwrap_or("").to_ascii_lowercase();
+        let windows = file.ends_with(".exe") || file.ends_with(".msi") || ["win64", "win-x64", "win32", "windows"].iter().any(|w| file.rsplit('/').next().unwrap_or("").contains(w));
+        return (!windows).then_some(Value::Object(out));
+    }
+    for part in [&own, &own[processor]] {
+        for (k, v) in part.as_object().into_iter().flatten().filter(|(k, _)| !["id", "arm64", "x64"].contains(&k.as_str())) {
+            out.insert(k.clone(), v.clone());
+        }
+    }
+    Some(Value::Object(out))
+}
+
+fn clean_entries(list: &Value) -> Vec<Value> {
     let https = |v: &Value| v.as_str().filter(|s| s.starts_with("https://")).map(str::to_string);
     list["addons"]
         .as_array()
@@ -931,8 +958,8 @@ pub fn kind_of(home: &std::path::Path) -> &'static str {
 
 /// Lara's own workflows: `workflows` beside Lara (or in the source tree, a few folders up).
 fn builtin_dir() -> Option<PathBuf> {
-    let me = std::env::current_exe().ok()?;
-    let mut d = me.parent();
+    let me = crate::settings::install_dir()?;
+    let mut d = Some(me.as_path());
     // Cargo keeps test programs up to six folders below the source tree.
     for _ in 0..7 {
         let here = d?;
@@ -1023,6 +1050,16 @@ mod tests {
 
     /// Against a running website (LARA_WEBSITE, LARA_CATALOG_KEY set): the signed list arrives
     /// and is kept for later. `cargo test -p lara-media live_signed_catalog -- --ignored --nocapture`
+    #[test]
+    fn a_mac_gets_its_own_downloads_and_no_windows_programs() {
+        let e = json!({ "id": "tool", "download": "https://e.com/tool-win64.zip", "size": "9 MB", "mac": { "size": "5 MB", "arm64": { "download": "https://e.com/arm.tar.xz" }, "x64": { "download": "https://e.com/x64.tar.xz" } } });
+        let m = on_mac(&e, "arm64").unwrap();
+        assert_eq!((m["download"].as_str(), m["size"].as_str(), m["id"].as_str()), (Some("https://e.com/arm.tar.xz"), Some("5 MB"), Some("tool")));
+        assert_eq!(on_mac(&e, "x64").unwrap()["download"], "https://e.com/x64.tar.xz");
+        assert!(on_mac(&json!({ "id": "t", "download": "https://e.com/a/tool.exe" }), "arm64").is_none());
+        assert!(on_mac(&json!({ "id": "t", "download": "https://github.com/me/windows-skills/archive/HEAD.zip" }), "arm64").is_some());
+    }
+
     #[test]
     #[ignore]
     fn live_signed_catalog() {

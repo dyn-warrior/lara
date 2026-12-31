@@ -8,8 +8,48 @@ pub fn data_dir() -> PathBuf {
     if let Ok(d) = std::env::var("LARA_DATA_DIR") {
         return PathBuf::from(d);
     }
-    let base = std::env::var("APPDATA").or_else(|_| std::env::var("HOME").map(|h| format!("{h}/.config"))).unwrap_or_else(|_| ".".into());
+    let home = if cfg!(target_os = "macos") { "Library/Application Support" } else { ".config" };
+    let base = std::env::var("APPDATA").or_else(|_| std::env::var("HOME").map(|h| format!("{h}/{home}"))).unwrap_or_else(|_| ".".into());
     PathBuf::from(base).join("Lara")
+}
+
+/// The folder of the files installed with Lara: beside the program, or `Contents/Resources` in a Mac app.
+pub fn install_dir() -> Option<PathBuf> {
+    let dir = std::env::current_exe().ok()?.parent()?.to_path_buf();
+    if cfg!(target_os = "macos") && dir.ends_with("Contents/MacOS") {
+        return Some(dir.with_file_name("Resources"));
+    }
+    Some(dir)
+}
+
+/// Mac apps start with a short PATH. Adds the folders where people's own programs usually are. Call it first in `main`.
+pub fn widen_path() {
+    if !cfg!(target_os = "macos") {
+        return;
+    }
+    let old = std::env::var_os("PATH").unwrap_or_default();
+    let mut dirs: Vec<PathBuf> = std::env::split_paths(&old).collect();
+    let own = std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/bin"));
+    for d in ["/opt/homebrew/bin", "/usr/local/bin"].iter().map(PathBuf::from).chain(own) {
+        if !dirs.contains(&d) {
+            dirs.push(d);
+        }
+    }
+    if let Ok(path) = std::env::join_paths(dirs) {
+        std::env::set_var("PATH", path);
+    }
+}
+
+/// Whether a program can be tried. On a Mac without Apple's developer tools, `git` and `python3` in /usr/bin only open
+/// a window that offers to install them.
+pub(crate) fn can_try(name: &str) -> bool {
+    if !cfg!(target_os = "macos") {
+        return true;
+    }
+    static TOOLS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    let first = std::env::var_os("PATH").and_then(|p| std::env::split_paths(&p).map(|d| d.join(name)).find(|f| f.is_file()));
+    first.is_some_and(|f| !f.starts_with("/usr/bin"))
+        || *TOOLS.get_or_init(|| std::process::Command::new("xcode-select").arg("-p").output().is_ok_and(|o| o.status.success()))
 }
 
 /// Tests that point LARA_DATA_DIR (or LARA_CACHE_DIR) somewhere else hold this, so they take turns: the
@@ -22,7 +62,8 @@ pub fn cache_dir() -> PathBuf {
     if let Ok(d) = std::env::var("LARA_CACHE_DIR") {
         return PathBuf::from(d);
     }
-    let base = std::env::var("LOCALAPPDATA").or_else(|_| std::env::var("HOME").map(|h| format!("{h}/.cache"))).unwrap_or_else(|_| ".".into());
+    let home = if cfg!(target_os = "macos") { "Library/Caches" } else { ".cache" };
+    let base = std::env::var("LOCALAPPDATA").or_else(|_| std::env::var("HOME").map(|h| format!("{h}/{home}"))).unwrap_or_else(|_| ".".into());
     PathBuf::from(base).join("Lara").join("cache")
 }
 
@@ -34,11 +75,7 @@ pub fn fonts_report() -> serde_json::Value {
 
 fn scan_fonts() -> serde_json::Value {
     use std::collections::BTreeMap;
-    let windows = std::env::var("WINDIR").unwrap_or_else(|_| "C:/Windows".into());
-    let mut dirs = vec![PathBuf::from(format!("{windows}/Fonts"))];
-    if let Ok(l) = std::env::var("LOCALAPPDATA") {
-        dirs.push(PathBuf::from(l).join("Microsoft/Windows/Fonts"));
-    }
+    let dirs = lara_render::font_dirs();
     let drawable: Vec<(&str, Vec<&str>)> = crate::graphic::drawable_families();
     let mut found: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for d in dirs {

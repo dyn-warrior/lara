@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { useEscape } from "./keys";
+import { keyText, useEscape } from "./keys";
 import { api, Clip, decodeFrame, Media, View, sec } from "./api";
 
 type Exec = (id: string, params?: Record<string, unknown>) => Promise<any>;
@@ -147,7 +147,7 @@ export function MulticamBox(props: { clip: Clip; view: View; exec: Exec; playhea
         })}
       </div>
       <div className="dim" style={{ fontSize: 12 }}>
-        {m.cuts.length} cut{m.cuts.length === 1 ? "" : "s"}. Press 1–9 to cut to a camera at the playhead; Ctrl+1–9 changes the stretch under the playhead.
+        {m.cuts.length} cut{m.cuts.length === 1 ? "" : "s"}. Press 1–9 to cut to a camera at the playhead; {keyText("Ctrl+1–9")} changes the stretch under the playhead.
       </div>
     </div>
   );

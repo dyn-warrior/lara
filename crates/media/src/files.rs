@@ -260,10 +260,27 @@ pub fn launch(path: &str) -> Result<(), String> {
     if status.success() { Ok(()) } else { Err(format!("Lara could not open {}.", name_of(path))) }
 }
 
+/// Move one file to the Mac's Trash. The Finder does it for files on another disk, which have a Trash of their own.
+fn to_trash(path: &str) -> Result<(), String> {
+    let from = Path::new(path);
+    let bin = PathBuf::from(std::env::var("HOME").unwrap_or_default()).join(".Trash");
+    let (stem, ext) = (from.file_stem().unwrap_or_default().to_string_lossy().to_string(), from.extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default());
+    let to = (1..).map(|n| bin.join(if n == 1 { format!("{stem}{ext}") } else { format!("{stem} {n}{ext}") })).find(|p| std::fs::symlink_metadata(p).is_err());
+    if to.is_some_and(|to| std::fs::rename(from, to).is_ok()) {
+        return Ok(());
+    }
+    let script = "on run argv\ntell application \"Finder\" to delete (POSIX file (item 1 of argv) as alias)\nend run";
+    let ok = std::process::Command::new("osascript").args(["-e", script, path]).output().is_ok_and(|o| o.status.success());
+    if ok && stat(path).is_none() { Ok(()) } else { Err(format!("Lara could not move {} to the Trash.", name_of(path))) }
+}
+
 /// Move files to the recycle bin, so they can be got back.
 pub fn recycle(paths: &[String]) -> Result<(), String> {
+    if cfg!(target_os = "macos") {
+        return paths.iter().filter(|p| stat(p).is_some()).try_for_each(|p| to_trash(p));
+    }
     if !cfg!(windows) {
-        return Err("Moving files to the recycle bin is only available on Windows.".into());
+        return Err("Lara cannot move files to the trash on this system.".into());
     }
     for p in paths {
         if stat(p).is_none() {

@@ -1340,7 +1340,7 @@ async fn open_key_page(url: String) -> Result<(), String> {
     if !lara_media::ai::AI_KEYS.iter().any(|(_, _, u)| *u == url) && !lara_media::ai::STOCK_KEYS.iter().any(|(_, _, u)| *u == url) && url != "https://claude.ai/download" {
         return Err("Lara only opens the services' own key pages.".into());
     }
-    std::process::Command::new("rundll32").args(["url.dll,FileProtocolHandler", &url]).spawn().map(|_| ()).map_err(|e| e.to_string())
+    lara_media::account::open_browser(&url)
 }
 
 /// The person's answer to a question Lara asked during a turn.
@@ -1401,6 +1401,7 @@ async fn ai_delete(e: Shared<'_>, id: String) -> Result<(), String> {
 const BACKSLASH: char = '\\';
 
 fn main() {
+    lara_media::settings::widen_path();
     // A project file given on the command line (double-clicked in Explorer) opens straight away.
     let mut first = Session::new("Untitled");
     first.prefs = lara_media::settings::load_prefs();

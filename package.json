@@ -9,7 +9,7 @@
     "setup": "node tools/setup.mjs",
     "dev": "npm --prefix app run tauri -- dev",
     "build": "npm --prefix app run tauri -- build --no-bundle",
-    "installer": "node tools/setup.mjs && npm --prefix app run tauri -- build --bundles nsis",
+    "installer": "node tools/setup.mjs && npm --prefix app run tauri -- build",
     "test": "cargo test --workspace --exclude lara",
     "check": "npm --prefix app run build"
   }

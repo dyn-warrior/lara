@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 /// A small picture with see-through parts, such as a line of text.
 pub struct Bitmap {
     pub w: u32,
@@ -19,6 +21,48 @@ pub struct Glyph {
     pub cover: Vec<u8>,
 }
 
+/// The folders the computer keeps its fonts in.
+pub fn font_dirs() -> Vec<PathBuf> {
+    if cfg!(target_os = "macos") {
+        let own = std::env::var_os("HOME").map(|h| PathBuf::from(h).join("Library/Fonts"));
+        return ["/System/Library/Fonts/Supplemental", "/System/Library/Fonts", "/Library/Fonts"].iter().map(PathBuf::from).chain(own).collect();
+    }
+    let windows = std::env::var("WINDIR").unwrap_or_else(|_| "C:/Windows".into());
+    let own = std::env::var_os("LOCALAPPDATA").map(|l| PathBuf::from(l).join("Microsoft/Windows/Fonts"));
+    [PathBuf::from(format!("{windows}/Fonts"))].into_iter().chain(own).collect()
+}
+
+/// What a Windows font file is called on a Mac: the same font, or the nearest one macOS comes with.
+fn mac_name(file: &str) -> Option<&'static str> {
+    Some(match file.to_lowercase().as_str() {
+        "segoeui.ttf" | "segoeuil.ttf" | "calibri.ttf" => "Arial.ttf",
+        "segoeuib.ttf" | "seguisb.ttf" | "calibrib.ttf" | "arialbd.ttf" => "Arial Bold.ttf",
+        "segoeuii.ttf" | "calibrii.ttf" | "ariali.ttf" => "Arial Italic.ttf",
+        "segoeuiz.ttf" | "calibriz.ttf" | "arialbi.ttf" => "Arial Bold Italic.ttf",
+        "ariblk.ttf" | "seguibl.ttf" => "Arial Black.ttf",
+        "times.ttf" => "Times New Roman.ttf",
+        "timesbd.ttf" => "Times New Roman Bold.ttf",
+        "timesi.ttf" => "Times New Roman Italic.ttf",
+        "timesbi.ttf" => "Times New Roman Bold Italic.ttf",
+        "georgiab.ttf" => "Georgia Bold.ttf",
+        "georgiai.ttf" => "Georgia Italic.ttf",
+        "georgiaz.ttf" => "Georgia Bold Italic.ttf",
+        "verdanab.ttf" => "Verdana Bold.ttf",
+        "verdanai.ttf" => "Verdana Italic.ttf",
+        "verdanaz.ttf" => "Verdana Bold Italic.ttf",
+        "tahomabd.ttf" => "Tahoma Bold.ttf",
+        "trebuc.ttf" => "Trebuchet MS.ttf",
+        "trebucbd.ttf" => "Trebuchet MS Bold.ttf",
+        "trebucit.ttf" => "Trebuchet MS Italic.ttf",
+        "trebucbi.ttf" => "Trebuchet MS Bold Italic.ttf",
+        "cour.ttf" | "consola.ttf" => "Courier New.ttf",
+        "courbd.ttf" | "consolab.ttf" => "Courier New Bold.ttf",
+        "couri.ttf" | "consolai.ttf" => "Courier New Italic.ttf",
+        "courbi.ttf" | "consolaz.ttf" => "Courier New Bold Italic.ttf",
+        _ => return None,
+    })
+}
+
 impl Font {
     pub fn from_bytes(data: &[u8]) -> Option<Font> {
         fontdue::Font::from_bytes(data, fontdue::FontSettings::default()).ok().map(Font)
@@ -31,9 +75,9 @@ impl Font {
 
     /// A font by its file name in the computer's font folders, such as "segoeuib.ttf".
     pub fn named(file: &str) -> Option<Font> {
-        let windows = std::env::var("WINDIR").unwrap_or_else(|_| "C:/Windows".into());
-        let local = std::env::var("LOCALAPPDATA").map(|l| format!("{l}/Microsoft/Windows/Fonts/{file}")).ok();
-        [Some(format!("{windows}/Fonts/{file}")), local].into_iter().flatten().find_map(|p| std::fs::read(p).ok()).and_then(|d| Font::from_bytes(&d))
+        let names = [Some(file), if cfg!(target_os = "macos") { mac_name(file) } else { None }];
+        let dirs = font_dirs();
+        names.into_iter().flatten().flat_map(|n| dirs.iter().map(move |d| d.join(n))).find_map(|p| std::fs::read(p).ok()).and_then(|d| Font::from_bytes(&d))
     }
 
     /// A font that is already on this computer.

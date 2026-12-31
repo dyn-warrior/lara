@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 const NAME: &str = "lara";
 
 pub(crate) fn cli() -> PathBuf {
-    std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join(if cfg!(windows) { "lara-cli.exe" } else { "lara-cli" }))).unwrap_or_else(|| "lara-cli".into())
+    crate::settings::install_dir().map(|d| d.join(if cfg!(windows) { "lara-cli.exe" } else { "lara-cli" })).unwrap_or_else(|| "lara-cli".into())
 }
 
 fn entry() -> Value {
@@ -107,7 +107,18 @@ pub fn phone() -> Result<String, String> {
         c.spawn().map_err(|e| format!("Claude Code could not start ({e})."))?;
         Ok("Follow the window that opened. Then open Claude on your phone, go to Code and choose Lara.".into())
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        // Terminal opens a .command file in a window of its own.
+        let quoted = |p: &Path| format!("'{}'", p.display().to_string().replace('\'', "'\\''"));
+        let file = crate::settings::data_dir().join("Claude on your phone.command");
+        std::fs::write(&file, format!("#!/bin/bash\ncd {} && exec {} remote-control --name Lara\n", quoted(&work), quoted(&claude))).map_err(|e| e.to_string())?;
+        std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o700)).map_err(|e| e.to_string())?;
+        std::process::Command::new("open").arg(&file).spawn().map_err(|e| format!("Claude Code could not start ({e})."))?;
+        Ok("Follow the window that opened. Then open Claude on your phone, go to Code and choose Lara.".into())
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
     Err(format!("In a terminal, run: cd \"{}\" && \"{}\" remote-control --name Lara", work.display(), claude.display()))
 }
 
@@ -285,7 +296,8 @@ pub fn set(app: &str, on: bool) -> Result<String, String> {
             for p in desktop_configs() {
                 add_to(&p, entry())?;
             }
-            Ok("Lara is added to Claude Desktop. Quit Claude Desktop fully (right-click its icon in the taskbar tray, then Quit) and open it again; Lara's tools then appear under the tools button in a chat. Keep Lara open while Claude edits.".into())
+            let quit = if cfg!(target_os = "macos") { "Quit Claude Desktop (Cmd+Q)" } else { "Quit Claude Desktop fully (right-click its icon in the taskbar tray, then Quit)" };
+            Ok(format!("Lara is added to Claude Desktop. {quit} and open it again; Lara's tools then appear under the tools button in a chat. Keep Lara open while Claude edits."))
         }
         ("desktop", false) => {
             for p in desktop_configs() {

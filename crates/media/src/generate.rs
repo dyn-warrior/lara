@@ -32,7 +32,7 @@ fn unique(dir: &Path, stem: &str, ext: &str) -> PathBuf {
 }
 
 fn font_file() -> Option<&'static str> {
-    ["C:/Windows/Fonts/arial.ttf", "C:/Windows/Fonts/segoeui.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/System/Library/Fonts/Helvetica.ttc"].into_iter().find(|f| Path::new(f).is_file())
+    ["C:/Windows/Fonts/arial.ttf", "C:/Windows/Fonts/segoeui.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/System/Library/Fonts/Supplemental/Arial.ttf"].into_iter().find(|f| Path::new(f).is_file())
 }
 
 fn run(mut cmd: std::process::Command, out: &Path) -> Result<String> {

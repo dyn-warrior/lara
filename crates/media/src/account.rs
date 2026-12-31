@@ -48,7 +48,7 @@ fn settings_file() -> Service {
     let env = |k: &str| std::env::var(k).ok().map(|v| v.trim().trim_end_matches('/').to_string()).filter(|v| !v.is_empty());
     let mut s = Service::default();
     let mut files: Vec<PathBuf> = vec![crate::settings::data_dir().join("lara-service.json")];
-    if let Some(d) = std::env::current_exe().ok().and_then(|e| e.parent().map(|p| p.to_path_buf())) {
+    if let Some(d) = crate::settings::install_dir() {
         files.push(d.join("lara-service.json"));
     }
     for f in files {

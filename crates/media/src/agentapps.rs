@@ -159,7 +159,15 @@ fn install(app: &str, say: &dyn Fn(&str), cancel: &AtomicBool) -> Result<(), Str
                 r
             }
             #[cfg(not(windows))]
-            Err("Install the Antigravity CLI from antigravity.google, then press Connect again.".into())
+            {
+                let sh = std::env::temp_dir().join(format!("antigravity-install-{}.sh", std::process::id()));
+                let mut get = Command::new("curl");
+                get.args(["-fsSL", "--max-time", "60", "-o"]).arg(&sh).arg("https://antigravity.google/cli/install.sh");
+                run(&mut get, "Antigravity", cancel)?;
+                let r = run(Command::new("bash").arg(&sh), "Antigravity", cancel);
+                let _ = std::fs::remove_file(&sh);
+                r
+            }
         }
         _ => Err("Lara does not know that app.".into()),
     }

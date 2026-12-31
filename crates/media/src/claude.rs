@@ -426,9 +426,9 @@ pub fn agent_dir() -> PathBuf {
     // program.
     // A build in the source tree prefers the source's agent folder (the one with Cargo.toml beside it) over the
     // copy the installer build leaves beside the program, so a changed runner is used without rebuilding.
-    let exe = std::env::current_exe().ok();
-    let ancestors: Vec<&Path> = exe.as_deref().and_then(Path::parent).map(|d| d.ancestors().take(5).collect()).unwrap_or_default();
-    pick_agent_dir(&ancestors).unwrap_or_else(|| exe.and_then(|e| e.parent().map(|d| d.join("agent"))).unwrap_or_else(|| PathBuf::from("agent")))
+    let home = crate::settings::install_dir();
+    let ancestors: Vec<&Path> = home.as_deref().map(|d| d.ancestors().take(5).collect()).unwrap_or_default();
+    pick_agent_dir(&ancestors).unwrap_or_else(|| home.map(|d| d.join("agent")).unwrap_or_else(|| PathBuf::from("agent")))
 }
 
 fn pick_agent_dir(ancestors: &[&Path]) -> Option<PathBuf> {
@@ -444,8 +444,10 @@ fn pick_agent_dir(ancestors: &[&Path]) -> Option<PathBuf> {
 /// folder (settings, keys, chats). The chat may not change them with its file or shell tools.
 fn protected_dirs() -> Vec<String> {
     let mut out = vec![data_dir().display().to_string()];
-    if let Some(d) = std::env::current_exe().ok().and_then(|e| e.parent().map(Path::to_path_buf)) {
-        out.push(d.display().to_string());
+    if let Some(d) = crate::settings::install_dir() {
+        // On a Mac this is Contents/Resources: the whole app is Lara.
+        let app = d.ancestors().find(|a| a.extension().is_some_and(|e| e == "app"));
+        out.push(app.unwrap_or(&d).display().to_string());
     }
     out.push(agent_dir().display().to_string());
     out
@@ -453,7 +455,7 @@ fn protected_dirs() -> Vec<String> {
 
 /// The Node.js that runs the SDK: the one installed with Lara (`node/node.exe` beside it), else the system's.
 pub(crate) fn node_exe() -> PathBuf {
-    let beside = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("node").join(if cfg!(windows) { "node.exe" } else { "node" })));
+    let beside = crate::settings::install_dir().map(|d| d.join("node").join(if cfg!(windows) { "node.exe" } else { "node" }));
     beside.filter(|p| p.is_file()).unwrap_or_else(|| PathBuf::from("node"))
 }
 

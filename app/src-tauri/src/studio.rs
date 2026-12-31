@@ -543,8 +543,8 @@ pub async fn board_render(app: AppHandle, e: Shared<'_>, id: String) -> Result<(
 /// `bundle-extra/licenses` in the source tree).
 #[tauri::command]
 pub async fn about_info() -> Result<Value, String> {
-    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    let mut dir = exe.parent();
+    let home = lara_media::settings::install_dir();
+    let mut dir = home.as_deref();
     let mut notices = String::new();
     for _ in 0..4 {
         let Some(d) = dir else { break };

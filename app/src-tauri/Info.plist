@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>Lara records your voice when you start a voice-over or speak to Ask Lara.</string>
+  <key>NSAppleEventsUsageDescription</key>
+  <string>Lara asks the Finder to move files to the Trash when you choose that.</string>
+</dict>
+</plist>

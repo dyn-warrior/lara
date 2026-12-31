@@ -13,7 +13,7 @@ pub(crate) fn locate(name: &str) -> PathBuf {
     if let Ok(dir) = std::env::var("LARA_FFMPEG_DIR") {
         places.push(PathBuf::from(dir));
     }
-    if let Some(dir) = std::env::current_exe().ok().and_then(|p| p.parent().map(PathBuf::from)) {
+    if let Some(dir) = crate::settings::install_dir() {
         places.push(dir.join("ffmpeg"));
         places.push(dir);
     }

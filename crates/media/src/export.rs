@@ -127,7 +127,7 @@ pub fn hardware_encoder(family: &str) -> Option<&'static str> {
     let found = FOUND.get_or_init(|| {
         let listed = tool("ffmpeg").args(["-hide_banner", "-encoders"]).output().map(|o| String::from_utf8_lossy(&o.stdout).to_string()).unwrap_or_default();
         let mut ok = vec![];
-        for (fam, names) in [("h264", ["h264_nvenc", "h264_qsv", "h264_amf"]), ("hevc", ["hevc_nvenc", "hevc_qsv", "hevc_amf"])] {
+        for (fam, names) in [("h264", ["h264_nvenc", "h264_qsv", "h264_amf", "h264_videotoolbox"]), ("hevc", ["hevc_nvenc", "hevc_qsv", "hevc_amf", "hevc_videotoolbox"])] {
             for n in names {
                 if !listed.contains(n) {
                     continue;
@@ -158,7 +158,9 @@ fn picture_args(format: &Format, info: &lara_core::exporting::FormatInfo, s: &Ex
     // A graphics card does the picture, when asked and when there is one.
     let hardware = if s.hardware == "auto" { hardware_encoder(info.family) } else { None };
     if let Some(enc) = hardware {
-        let quality_args: Vec<&str> = if enc.ends_with("nvenc") { vec!["-preset", "p5", "-cq", &q] } else if enc.ends_with("qsv") { vec!["-global_quality", &q] } else { vec!["-quality", "quality", "-rc", "cqp", "-qp_i", &q, "-qp_p", &q] };
+        // Apple's encoder counts quality the other way: 1 to 100, higher is better.
+        let apple = (100 - 2 * s.quality as i64).clamp(1, 100).to_string();
+        let quality_args: Vec<&str> = if enc.ends_with("videotoolbox") { vec!["-q:v", &apple] } else if enc.ends_with("nvenc") { vec!["-preset", "p5", "-cq", &q] } else if enc.ends_with("qsv") { vec!["-global_quality", &q] } else { vec!["-quality", "quality", "-rc", "cqp", "-qp_i", &q, "-qp_p", &q] };
         let keep: Vec<String> = args.iter().skip_while(|a| *a != "-pix_fmt").take(2).cloned().chain(args.iter().skip_while(|a| *a != "-movflags").take(2).cloned()).chain(args.iter().skip_while(|a| *a != "-tag:v").take(2).cloned()).collect();
         args = vec!["-c:v".into(), enc.into()];
         args.extend(quality_args.iter().map(|x| x.to_string()));
@@ -166,7 +168,7 @@ fn picture_args(format: &Format, info: &lara_core::exporting::FormatInfo, s: &Ex
     }
     if s.bitrate_kbps > 0 || s.bitrate_mode != "crf" {
         // Bits a second instead of a quality number.
-        for key in ["-crf", "-cq", "-global_quality"] {
+        for key in ["-crf", "-cq", "-global_quality", "-q:v"] {
             if let Some(i) = args.iter().position(|a| a == key) {
                 args.drain(i..(i + 2).min(args.len()));
             }

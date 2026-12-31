@@ -1,4 +1,13 @@
 import { useEffect } from "react";
+
+export const isMac = /Mac/.test(navigator.userAgent);
+/** Key names as this computer's keyboard has them: Ctrl+Shift+S is ⇧⌘S on a Mac. For showing only. */
+export function keyText(text: string): string {
+  if (!isMac) return text;
+  return text.replace(/((?:Ctrl\+|Alt\+|Shift\+)+)(\S+)/g, (_, mods: string, key: string) =>
+    (mods.includes("Alt") ? "⌥" : "") + (mods.includes("Shift") ? "⇧" : "") + (mods.includes("Ctrl") ? "⌘" : "") + key).replace(/\bDelete\b/g, "⌫");
+}
+
 /** Key combinations are written one way: Ctrl+Alt+Shift+Key, the same as the engine writes them. */
 const NAMES: Record<string, string> = {
   space: "Space", spacebar: "Space", enter: "Enter", return: "Enter", tab: "Tab", backspace: "Backspace", delete: "Delete", del: "Delete", escape: "Escape", esc: "Escape",
@@ -35,6 +44,8 @@ const CODES: Record<string, string> = {
 /** The combination a key press makes, in the same written form. */
 export function fromEvent(e: KeyboardEvent): string | null {
   let name = CODES[e.code];
+  // The key marked "delete" on a Mac keyboard is Backspace.
+  if (isMac && name === "Backspace") name = "Delete";
   if (!name) {
     if (/^Key[A-Z]$/.test(e.code)) name = e.code.slice(3);
     else if (/^Digit[0-9]$/.test(e.code)) name = e.code.slice(5);
