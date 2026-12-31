@@ -1,0 +1,37 @@
+name: Windows update
+
+# Installs an older Lara on a clean computer and updates it to this one through its window.
+on:
+  push:
+    branches: [macos]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  update:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22.19.0
+      - name: Make the installer
+        run: npm run installer
+      - name: Update an older Lara to this one
+        shell: bash
+        run: |
+          mkdir -p out && mv target/release/bundle/nsis/*-setup.exe out/Lara-Setup-x64.exe
+          node tools/check-update.mjs out/Lara-Setup-x64.exe check
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: check-windows-update
+          path: check/

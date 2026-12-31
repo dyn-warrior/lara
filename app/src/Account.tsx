@@ -113,7 +113,7 @@ export function AccountButton({ state, onChange, onOpen, onKeys, onConnect, onAd
               <button className="acct-cta" onClick={go(async () => onChange(await act<AccountState>("signOut")))}>Sign in or create an account</button>
             </>
           )}
-          <button onClick={go(onKeys)}><Icon name="ai" size={15} /> AI settings</button>
+          <button onClick={go(onKeys)}><Icon name="ai" size={15} /> Settings</button>
           <button onClick={go(onConnect)}><Icon name="link" size={15} /> Use Lara from another app</button>
           <button onClick={go(onAddons)}><Icon name="plus" size={15} /> Add-ons</button>
           {youtube

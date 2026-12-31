@@ -1,19 +1,21 @@
-// AI settings: one window, four pages. Every choice is saved as it is made.
+// Settings: one window, five pages. Every choice is saved as it is made.
 //   Chat               which AI runs Lara's chat: a ChatGPT or Google plan, or an API key
 //   Pictures and video the models for generated pictures and video
 //   Other apps         Lara's editing tools inside Claude Desktop, Claude Code, Codex and Antigravity
 //   Advanced           permissions, stock keys, GPU services, MCP details
+//   Updates            this version, a newer one, and whether Lara looks for it by itself
 import React, { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { Icon } from "./icons";
 import { GpuServices } from "./Gpu";
+import { UpdatesPage } from "./Updates";
 
 type KeyInfo = { id: string; name: string; keyUrl: string; hasKey: boolean; keyHint: string };
 type Gen = { imageModel: string; imageQuality: string; imageAspect: string; imageResolution: string; videoModel: string; videoResolution: string; videoAspect: string; videoSeconds: number; videoAudio: boolean };
 type ClaudeInfo = { ready: boolean; service: string | null; model: string; modelId: string | null; problem?: string | null; effort: string; efforts: string[]; models: { id: string; name: string; maker?: string }[]; mcp: string; mcpJson: string; mcpHttp: { url: string; header: string }; agentReady: boolean };
 export type Status = { permission: string; permissions: { id: string; name: string; about: string }[]; busy: boolean; commands: number; stock: KeyInfo[]; ai: KeyInfo[]; generation: Gen; claude?: ClaudeInfo };
-export type SettingsPage = "chat" | "media" | "apps" | "advanced";
+export type SettingsPage = "chat" | "media" | "apps" | "advanced" | "updates";
 type ImageModel = { id: string; name: string; aspects: string[]; resolutions: string[]; qualities: string[] };
 type VideoModel = { id: string; name: string; resolutions: string[]; aspects: string[]; durations: number[]; audio: boolean | null; prices: Record<string, string> };
 type Media = { images: ImageModel[]; videos: VideoModel[]; credit: number | null; error: string | null };
@@ -303,7 +305,7 @@ function AdvancedPage({ status, patch }: PageProps) {
   );
 }
 
-const PAGES: [SettingsPage, string][] = [["chat", "Chat"], ["media", "Pictures and video"], ["apps", "Other apps"], ["advanced", "Advanced"]];
+const PAGES: [SettingsPage, string][] = [["chat", "Chat"], ["media", "Pictures and video"], ["apps", "Other apps"], ["advanced", "Advanced"], ["updates", "Updates"]];
 
 export default function AiSettings({ status, page, setPage, refresh, onClose }: { status: Status; page: SettingsPage; setPage: (p: SettingsPage) => void; refresh: () => Promise<unknown>; onClose: () => void }) {
   const changed = async () => { await refresh(); };
@@ -312,11 +314,11 @@ export default function AiSettings({ status, page, setPage, refresh, onClose }: 
   return (
     <div className="ai-veil" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="ai-modal">
-        <div className="ai-modal-head"><b>AI settings</b><span className="spacer" /><button className="ibtn" title="Close" onClick={onClose}><Icon name="x" size={16} /></button></div>
+        <div className="ai-modal-head"><b>Settings</b><span className="spacer" /><button className="ibtn" title="Close" onClick={onClose}><Icon name="x" size={16} /></button></div>
         <div className="ai-modal-body">
           <nav className="ai-modal-nav">{PAGES.map(([id, label]) => <button key={id} className={page === id ? "on" : ""} onClick={() => setPage(id)}>{label}</button>)}</nav>
           <div className="set-page">
-            {page === "chat" ? <ChatPage {...props} /> : page === "media" ? <MediaPage {...props} /> : page === "apps" ? <AppsPage /> : <AdvancedPage {...props} />}
+            {page === "chat" ? <ChatPage {...props} /> : page === "media" ? <MediaPage {...props} /> : page === "apps" ? <AppsPage /> : page === "updates" ? <UpdatesPage /> : <AdvancedPage {...props} />}
           </div>
         </div>
       </div>

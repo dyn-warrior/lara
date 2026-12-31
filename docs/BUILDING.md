@@ -55,3 +55,27 @@ lara-cli commands
 
 After changing dependencies, run `python tools/make_notices.py` (Python 3) and commit
 `bundle-extra/licenses/OPEN-SOURCE.txt`.
+
+## Updates
+
+An installed Lara looks for a newer version at the address under `plugins.updater` in `app/src-tauri/tauri.conf.json`
+and accepts only packages signed with the matching key, for the version they announce. If you publish your own build,
+put your own address and public key there (`npx tauri signer generate`), or remove the address to turn updates off.
+
+The version number is in `Cargo.toml`, `package.json`, `app/package.json` and `app/src-tauri/tauri.conf.json`.
+The address answers with this file, one entry per kind of computer:
+
+```json
+{
+  "version": "0.2.0",
+  "notes": "What is new, in a few lines.",
+  "platforms": {
+    "windows-x86_64": { "url": "https://…/Lara-Setup-x64.exe", "signature": "…", "size": 164150579 },
+    "darwin-aarch64": { "url": "https://…/Lara-Mac-Apple-Silicon.app.tar.gz", "signature": "…", "size": 0 },
+    "darwin-x86_64": { "url": "https://…/Lara-Mac-Intel.app.tar.gz", "signature": "…", "size": 0 }
+  }
+}
+```
+
+`tools/check-update.mjs` updates an older Lara to the new one on a clean computer; GitHub Actions runs it on Windows
+and on both kinds of Mac.

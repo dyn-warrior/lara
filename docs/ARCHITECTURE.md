@@ -59,7 +59,7 @@ earlier words of the chat. `agent/tests/gemini-runner.test.mjs` checks the Gemin
 
 ## Agent apps in Lara's chat
 
-Ask Lara can run on the person's own AI plan instead of an API key (AI settings, Chat):
+Ask Lara can run on the person's own AI plan instead of an API key (Settings, Chat):
 
 - **ChatGPT** through Codex: `@agentclientprotocol/codex-acp`, installed into `<data>/tools/codex-acp`.
 - **Gemini** through Google's Antigravity CLI: `agy acp`. (Gemini CLI stopped serving personal Google accounts on 18 June 2026.)
@@ -73,7 +73,7 @@ Lara's tools through `lara-cli mcp`. Lara's own tools run without asking; the ap
 
 ## Other AI assistants
 
-AI settings, Other apps, connects Lara as an MCP server to Claude Desktop, Claude Code, Codex
+Settings, Other apps, connects Lara as an MCP server to Claude Desktop, Claude Code, Codex
 (`~/.codex/config.toml`) and Antigravity (`~/.gemini/config/mcp_config.json`). "Claude on your phone" starts Claude Code's Remote Control with Lara's tools.
 Each runs on the person's own plan in its maker's app; Lara never signs in to those services itself
 (`crates/media/src/connect.rs`).

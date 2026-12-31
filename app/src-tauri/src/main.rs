@@ -2,6 +2,7 @@
 
 mod player;
 mod studio;
+mod updates;
 
 use lara_core::time::{secs, to_secs, Tick};
 use lara_core::{commands, Session};
@@ -1406,7 +1407,9 @@ fn main() {
     let mut first = Session::new("Untitled");
     first.prefs = lara_media::settings::load_prefs();
     lara_core::commands::prefs::apply(&mut first, true);
-    if let Some(path) = std::env::args().nth(1).filter(|a| a.ends_with(".lara")) {
+    // After an update, the project that was open comes back.
+    let (reopen, updated_from) = updates::take_reopen();
+    if let Some(path) = reopen.or_else(|| std::env::args().nth(1)).filter(|a| a.ends_with(".lara")) {
         if let Some(mut s) = std::fs::read_to_string(&path).ok().and_then(|t| Session::from_file_text(&t).ok()) {
             s.path = Some(path);
             s.prefs = first.prefs.clone();
@@ -1435,11 +1438,14 @@ fn main() {
     });
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(engine)
+        .manage(updates::Updates::new(updated_from))
         .invoke_handler(tauri::generate_handler![
             view, command_list, run, run_group, group_begin, group_end, scopes_view, undo_redo, import_files, thumbnail, waveform, seek, look, multicam_grid, play, tick, pause,
             new_project, open_project, save_project, export_formats, export_start, export_cancel,
             ai_status, account_state, account_action, addons, claude_apps, claude_connect, agent_app_install, claude_phone, plan_status, plan_connect, plan_cancel, plan_disconnect, ai_settings, ai_check, ai_media_models, panel_tool, panel_stop, ai_video_estimate, ai_send, ai_stop, ai_reset, ai_sessions, ai_transcript, ai_open, ai_delete, ai_attach, ai_listen_start, ai_listen_stop, ai_paste, ai_thumb, ai_to_library, open_key_page, ai_answer,
+            updates::update_state, updates::update_check, updates::update_download, updates::update_install,
             studio::recent_projects, studio::forget_recent, studio::styles_list, studio::style_media, studio::style_update, studio::style_delete, studio::style_create, studio::style_set_example, studio::style_pack, studio::style_install,
             studio::gpu_get, studio::gpu_set, studio::gpu_probe, studio::comfy_import, studio::browse_search, studio::browse_add, studio::open_web, studio::youtube_status, studio::youtube_signin, studio::youtube_signout, studio::ai_enhance, studio::look_sheet, studio::comfy_manifest, studio::fx_preview, studio::about_info, studio::studio3d_status, studio::studio3d_build, studio::studio3d_live, studio::studio3d_session, studio::studio3d_set, studio::studio3d_export, studio::board_list, studio::board_get, studio::board_update, studio::board_picture, studio::board_pictures, studio::board_estimate, studio::board_file, studio::board_render
         ])
@@ -1459,6 +1465,7 @@ fn main() {
             if let Err(m) = lara_media::mcpserve::serve_http(Arc::new(AppBackend { app: app.handle().clone(), e: engine.clone() })) {
                 eprintln!("{m}");
             }
+            updates::watch(app.handle().clone(), engine.clone());
             autosave_loop(engine);
             Ok(())
         })

@@ -31,6 +31,7 @@ pub static PREFS: &[Pref] = &[
     Pref { key: "autosave.minutes", category: "Files", kind: "number", default: fifteen, min: 1.0, max: 120.0, help: "Minutes between automatic copies." },
     Pref { key: "autosave.keep", category: "Files", kind: "number", default: twenty, min: 1.0, max: 200.0, help: "How many automatic copies of each project to keep." },
     Pref { key: "media.proxiesOnInNewProjects", category: "Media", kind: "bool", default: f, min: 0.0, max: 0.0, help: "In new projects, play small stand-in files instead of the originals when there are any." },
+    Pref { key: "updates.check", category: "Updates", kind: "bool", default: t, min: 0.0, max: 0.0, help: "Look for new versions of Lara automatically." },
 ];
 
 pub fn find(key: &str) -> Option<&'static Pref> {

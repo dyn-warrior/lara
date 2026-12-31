@@ -1115,3 +1115,15 @@ html[data-theme="light"] .stage, html[data-theme="light"] .prev { background: #2
 /* The progress of a job an add-on does. */
 .jobline { position: fixed; left: 50%; bottom: 78px; transform: translateX(-50%); z-index: 70; display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 14px; border-radius: 10px; background: var(--raised); border: 1px solid var(--line2); font-size: 12px; font-variant-numeric: tabular-nums; }
 .row2 .plabel { margin-bottom: 4px; }
+
+/* Updates: the notice in the corner, above the account button. */
+.upd-card { position: fixed; left: 12px; bottom: 56px; z-index: 96; width: 320px; display: flex; flex-direction: column; gap: 10px; padding: 12px 14px 14px; background: var(--raised); border: 1px solid var(--line2); border-radius: 12px; box-shadow: 0 14px 40px #000a; }
+.upd-head { display: flex; align-items: center; gap: 8px; }
+.upd-notes { white-space: pre-line; font-size: 12.5px; line-height: 1.5; color: var(--dim); max-height: 180px; overflow: auto; }
+.upd-card .small { font-size: 12px; }
+.upd-row { display: flex; gap: 8px; }
+.upd-bar { height: 5px; border-radius: 3px; background: var(--line2); overflow: hidden; }
+.upd-bar i { display: block; height: 100%; background: var(--accent); transition: width .2s; }
+.upd-btn { color: var(--accent); }
+/* Room for it in the top bar. */
+:has(> .upd-btn) > .search-btn kbd { display: none; }

@@ -88,7 +88,7 @@ to Applications.
 ## Use it from other AI apps
 
 Lara is also an [MCP](https://modelcontextprotocol.io) server. Connect Claude Desktop, Claude Code, Codex or Antigravity
-in **AI settings → Other apps** with one click, and edit the open project from there.
+in **Settings → Other apps** with one click, and edit the open project from there.
 
 There is a command line too:
 

@@ -29,6 +29,8 @@ import { JobsChip, LinkDialog, PrefsDialog, ProjectDialog, ShortcutsDialog } fro
 import Assets from "./Assets";
 import Home, { Start } from "./Home";
 import { AnnotateBar, AnnotateLayer, Mark } from "./Annotate";
+import { onSaveFirst, UpdateButton, UpdateNotice } from "./Updates";
+import type { SettingsPage } from "./AiSettings";
 
 const MEDIA_TYPES = ["mp4", "mov", "mkv", "avi", "webm", "m4v", "mp3", "wav", "aac", "m4a", "flac", "ogg", "png", "jpg", "jpeg", "webp", "bmp", "gif", "tif", "tiff"];
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
@@ -109,9 +111,11 @@ export default function App() {
   const [account, setAccount] = useState<AccountState | null>(null);
   const [addons, setAddons] = useState<{ first: boolean; essential?: boolean; done?: () => void } | null>(null);
   const [accountOpen, setAccountOpen] = useState(false);
+  // The settings window belongs to the chat, so the chat is shown with it.
+  const openSettings = (page: SettingsPage) => { setHome(false); setChatOpen(true); setTimeout(() => window.dispatchEvent(new CustomEvent("lara-ai-settings", { detail: page })), 50); };
   // At start, once the welcome screen is done: if Lara is missing a program it needs (FFmpeg), offer the essential add-ons.
   const checkedNeeds = useRef(false);
-  // "Connect" on the welcome screen: the AI settings open after that, one window at a time.
+  // "Connect" on the welcome screen: the settings open after that, one window at a time.
   const connectNext = useRef(false);
   const openAi = () => { if (connectNext.current) { connectNext.current = false; window.dispatchEvent(new Event("lara-ai-settings")); } };
   useEffect(() => {
@@ -306,18 +310,21 @@ export default function App() {
     if (!p || Array.isArray(p)) return;
     try { forgetMedia(); take(await api.openProject(p)); } catch (e) { say(String(e), true); }
   }, [take, say]);
-  const saveProject = useCallback(async (as = false) => {
+  const saveProject = useCallback(async (as = false): Promise<boolean> => {
     try {
       let path: string | undefined;
       if (as || !viewRef.current?.path) {
         const p = await save({ defaultPath: `${viewRef.current?.project.name || "My video"}.lara`, filters: [{ name: "Lara project", extensions: ["lara"] }] });
-        if (!p) return;
+        if (!p) return false;
         path = p;
       }
       take(await api.saveProject(path));
       say("Saved.");
-    } catch (e) { say(String(e), true); }
+      return true;
+    } catch (e) { say(String(e), true); return false; }
   }, [take, say]);
+  // Before the restart that installs an update.
+  useEffect(() => onSaveFirst(async () => !viewRef.current?.dirty || saveProject(false)), [saveProject]);
 
   const openPath = useCallback(async (p: string) => {
     if (!confirmLoss()) return;
@@ -497,6 +504,7 @@ export default function App() {
               <button onClick={() => setPalette({})}>All tools and commands… <small>{keyText("Ctrl+K")}</small></button>
               <button onClick={() => setDialog("keys")}>Keyboard shortcuts…</button>
               <button onClick={() => setDialog("prefs")}>Preferences…</button>
+              <button onClick={() => openSettings("updates")}>Check for updates…</button>
               <button onClick={() => setDialog("about")}>About Lara…</button>
             </div>
           )}
@@ -520,6 +528,7 @@ export default function App() {
         <ThemeButton />
         <button className="search-btn" onClick={() => setPalette({})} title="Find any tool or command"><Icon name="search" size={14} /> Search tools <kbd>{isMac ? "⌘K" : "Ctrl K"}</kbd></button>
         <JobsChip exec={exec} />
+        <UpdateButton />
         <button className={"tbtn ask" + (chatOpen ? " on" : "")} onClick={() => setChatOpen(!chatOpen)} title={chatOpen ? "Hide Ask Lara" : "Show Ask Lara, the AI editor"}><Icon name="ai" size={16} /> Ask Lara</button>
         <button className="btn accent" onClick={() => setExporting(true)}><Icon name="export" size={15} /> Export</button>
       </div>
@@ -663,13 +672,14 @@ export default function App() {
       {boardId && <Board id={boardId} onClose={() => setBoardId(null)} />}
       {formCmd && <ParamForm cmd={formCmd} view={view} onBack={() => setFormCmd(null)} onClose={() => setFormCmd(null)} onRun={(id, p) => exec(id, p)} />}
       {account && account.mode !== "" && <AccountButton state={account} onChange={setAccount} onOpen={() => setAccountOpen(true)}
-        onKeys={() => { setHome(false); setChatOpen(true); setTimeout(() => window.dispatchEvent(new Event("lara-ai-settings")), 50); }}
-        onConnect={() => { setHome(false); setChatOpen(true); setTimeout(() => window.dispatchEvent(new CustomEvent("lara-ai-settings", { detail: "apps" })), 50); }}
+        onKeys={() => openSettings("chat")}
+        onConnect={() => openSettings("apps")}
         onAddons={() => setAddons({ first: false })} />}
       <AddonJobs />
       {addons && <AddonsWindow first={addons.first} essential={addons.essential} onClose={() => { addons.done?.(); setAddons(null); }} />}
       {accountOpen && account?.mode === "account" && account.user && <AccountDialog state={account} onChange={(s) => { setAccount(s); if (s.mode !== "account") setAccountOpen(false); }} onClose={() => setAccountOpen(false)} />}
       {account && account.mode === "" && <Welcome onDone={(s, connect) => { connectNext.current = !!connect; setAccount(s); }} />}
+      <UpdateNotice dirty={view.dirty} hold={!account || account.mode === ""} />
       {toast && <div className={"toast" + (toast.bad ? " bad" : "")}>{toast.text}</div>}
     </div>
     </ToolsContext.Provider>

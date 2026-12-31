@@ -73,7 +73,8 @@ jobs:
         run: |
           mkdir -p out
           cp target/release/bundle/dmg/*.dmg "out/${{ matrix.file }}.dmg"
-          (cd out && shasum -a 256 *.dmg | tee "${{ matrix.file }}.sha256" && ls -la)
+          tar -czf "out/${{ matrix.file }}.app.tar.gz" -C target/release/bundle/macos Lara.app
+          (cd out && shasum -a 256 *.dmg *.tar.gz | tee "${{ matrix.file }}.sha256" && ls -la)
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.file }}
@@ -84,6 +85,8 @@ jobs:
           curl -fsSL "https://github.com/jellyfin/jellyfin-ffmpeg/releases/download/v8.1.4-1/jellyfin-ffmpeg_8.1.4-1_portable_${{ matrix.ffmpeg }}-gpl.tar.xz" | tar -xJ -C "$LARA_FFMPEG_DIR"
       - name: Try it like a person would
         run: bash tools/check-mac-app.sh "out/${{ matrix.file }}.dmg" check
+      - name: Update an older Lara to this one
+        run: node tools/check-update.mjs "out/${{ matrix.file }}.app.tar.gz" check
       - uses: actions/upload-artifact@v4
         if: always()
         with:
