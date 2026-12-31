@@ -55,7 +55,7 @@ to Applications.
 >
 > | File | SHA-256 |
 > |---|---|
-> | Lara-Setup-x64.exe | `cfad226216d9ecb6b921d91c98a023935f05237903663758edf12d19423a9524` |
+> | Lara-Setup-x64.exe | `9b65808d14addf3deb15a0b1bcc07fcf672284776deb78b190c356f668e3e54f` |
 > | Lara-Mac-Apple-Silicon.dmg | `f9b094c2dc76312c03174fc7e09923e22a886054311758b233684e3e902fb284` |
 > | Lara-Mac-Intel.dmg | `38304fe3565d3dcfee30bb4cdbc2f770d55e8753c4e58878b53e4ed5e134bf58` |
 
