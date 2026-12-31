@@ -258,7 +258,7 @@ mod tests {
 
     #[test]
     fn a_real_clip_with_a_moving_square_is_followed_to_the_right_side() {
-        let d = std::env::temp_dir().join("lara_watch");
+        let d = std::env::temp_dir().join("lara_watch_square");
         std::fs::create_dir_all(&d).unwrap();
         let f = d.join("square.mp4");
         // A small bright square slides from the left to the right over a dark background.
