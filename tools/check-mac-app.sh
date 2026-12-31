@@ -53,13 +53,34 @@ grep -q 'h264,1920,1080,4\.' "$work/streams.txt" || fail "the exported film does
 "$cli" "$work/voice.lara" do transcript.inspect '{}' | tee "$out/transcript.json" | head -c 1500; echo
 grep -qi fox "$out/transcript.json" || fail "the speech was not written down"
 
-echo "== Start the app"
-open "$app" --env LARA_DATA_DIR="$LARA_DATA_DIR" --env LARA_CACHE_DIR="$LARA_CACHE_DIR"
+echo "== Use the window"
+key() { osascript -e "tell application \"System Events\" to $1" > /dev/null; sleep "${2:-1}"; }
+shot() { screencapture -x "$out/$1.png"; }
+clips() { "$cli" "$film" show | grep -c '"srcIn"' || true; }
+# Clicks a button of the card in the middle of the window, given its distance below the centre.
+press() { osascript -e "tell application \"System Events\" to tell process \"Lara\"
+  set {x, y} to position of window 1
+  set {w, h} to size of window 1
+  click at {x + (w div 2), y + (h div 2) + $1}
+end tell" > /dev/null; sleep 3; }
+open "$app" --env LARA_DATA_DIR="$LARA_DATA_DIR" --env LARA_CACHE_DIR="$LARA_CACHE_DIR" --env LARA_FFMPEG_DIR="$LARA_FFMPEG_DIR" --args "$film"
 sleep 12
 pgrep -x lara > /dev/null || { cat ~/Library/Logs/DiagnosticReports/lara* 2>/dev/null | head -60; fail "the app closed"; }
-screencapture -x "$out/start.png"
+shot 1-welcome
+all=$(clips)
+key 'keystroke "a" using command down'; key 'key code 51'; key 'keystroke "s" using command down' 3
+[ "$(clips)" = "$all" ] || fail "keys reached the film behind the welcome screen"
+press 124; shot 2-connect
+press 100; shot 3-editor
+key 'keystroke "a" using command down'; key 'key code 51'; shot 4-deleted; key 'keystroke "s" using command down' 3
+[ "$(clips)" = 0 ] || fail "Command-A, Delete and Command-S did not empty the film"
+key 'keystroke "z" using command down'; key 'keystroke "s" using command down' 3
+[ "$(clips)" = "$all" ] || fail "Command-Z did not bring the clips back"
+key 'keystroke space' 2; shot 5-playing; key 'keystroke space'
+key 'keystroke "k" using command down'; key 'keystroke "blur"' 2; shot 6-search; key 'key code 53'
 curl -s -o /dev/null -w "Lara answers on its own port: %{http_code}\n" --max-time 5 "$(/usr/bin/python3 -c "import json,os;d=json.load(open(os.environ['LARA_DATA_DIR']+'/mcp-server.json'));print(d.get('url') or 'http://127.0.0.1:%s/mcp' % d['port'])")"
+key 'keystroke "s" using command down' 2
 osascript -e 'tell application "Lara" to quit'
 sleep 3
-if pgrep -x lara > /dev/null; then fail "the app did not quit"; fi
+if pgrep -x lara > /dev/null; then shot 7-still-open; fail "the app did not quit"; fi
 echo "All checks passed."

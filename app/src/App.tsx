@@ -400,6 +400,8 @@ export default function App() {
   const hoverPanel = useRef("global");
 
   useEffect(() => {
+    // The welcome screen covers the editor; no key may change the project behind it.
+    if (account?.mode === "") return;
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
       if (["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName) && !(e.key === "Escape")) {
@@ -444,7 +446,7 @@ export default function App() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [keyMap, palette, exporting, exec, togglePlay, saveProject, openProject, newProject, addFiles, home, annot, picking, full, setFullScreen]);
+  }, [keyMap, palette, exporting, exec, togglePlay, saveProject, openProject, newProject, addFiles, home, annot, picking, full, setFullScreen, account?.mode]);
 
   if (!view) return <div className="empty">Starting Lara…</div>;
   const seq = view.project.seq;
